@@ -3,7 +3,7 @@ import Aktionen from './Aktionen.astro';
 /** Fünf Szenen à 6 Sekunden. Jede Aussage steht auch als Text im Dokument. */
 const szenen = [
   ['Ihr Kunde geht zufrieden.', 'Gute Arbeit. Er will wiederkommen.'],
-  ['Dann bricht der Weg ab.', 'Keine Antwort, kein Termin, keine Info. Er gibt auf.'],
+  ['Dann bricht der Weg ab.', 'Keine Antwort, kein Termin, keine Info.'],
   ['Ich finde die Lücke.', 'Wir gehen den Weg Ihrer Kunden gemeinsam.'],
   ['Wir schließen sie.', 'Zuerst mit dem, was Sie schon haben.'],
   ['Ihre Kunden kommen wieder.', 'In Handwerk, Handel, Studio und Büro.'],
@@ -155,8 +155,8 @@ const szenen = [
   @media (max-aspect-ratio: 1/1), (max-width: 767px) {
     .film { min-height: 600px; }
     .buehne::before, .buehne::after { background:
-      linear-gradient(180deg, rgb(var(--g)) 30%, rgb(var(--g) / 80%) 37%, rgb(var(--g) / 0) 50%),
-      linear-gradient(0deg, rgb(var(--g)) 13%, rgb(var(--g) / 85%) 24%, rgb(var(--g) / 0) 36%); }
+      linear-gradient(180deg, rgb(var(--g)) 32%, rgb(var(--g) / 75%) 36%, rgb(var(--g) / 0) 45%),
+      linear-gradient(0deg, rgb(var(--g)) 13%, rgb(var(--g) / 88%) 22%, rgb(var(--g) / 0) 31%); }
     .text { top: 92px; translate: none; left: var(--gutter); right: var(--gutter); width: auto; gap: .8rem; justify-items: center; text-align: center; }
     h1 { font-size: clamp(2rem, min(9.6vw, 5.6vh), 4rem); }
     .lead { font-size: 1.08rem; max-width: 34ch; }

@@ -17,47 +17,89 @@ interface CameraKeyframe {
   p: number;
   pos: Vector3;
   target: Vector3;
+  portraitScale: number;
 }
 
+// Durchgehende filmreife Kamerafahrt mit Anlauf & Ruhepunkt je Kapitel:
+// 1 Wunsch: Kranfahrt über die 5 Betriebe -> 2 Konflikt: Nahaufnahme Kundin/Handy/Lücke ->
+// 3 Mentor: tief am Boden vorbei an Laterne -> 4 Plan: Verfolgung einfliegender Platten & Symbole ->
+// 5 Ergebnis: großer Schlussbogen zur Morgen-Totalen
 const KEYFRAMES: CameraKeyframe[] = [
   {
     p: 0.0,
-    pos: new Vector3(4.3, 9.2, 13.0), // Totale Wunsch
-    target: new Vector3(-0.05, 0.32, 0.08),
+    pos: new Vector3(5.8, 10.2, 16.8),
+    target: new Vector3(-0.02, 0.35, 0.1),
+    portraitScale: 1.92,
   },
   {
-    p: 0.15,
-    pos: new Vector3(3.8, 6.8, 11.4), // Übergang nach rechts
-    target: new Vector3(0.08, 0.38, 0.65),
+    p: 0.13,
+    pos: new Vector3(4.5, 6.6, 13.4),
+    target: new Vector3(0.32, 0.44, 0.72),
+    portraitScale: 1.88,
   },
   {
-    p: 0.3,
-    pos: new Vector3(2.8, 3.3, 8.0), // Nah an Lücke, geschlossener Laden dahinter
-    target: new Vector3(0.12, 0.48, 1.35),
+    p: 0.26,
+    pos: new Vector3(2.8, 1.82, 6.85),
+    target: new Vector3(0.55, 0.62, 2.02),
+    portraitScale: 1.86,
   },
   {
-    p: 0.5,
-    pos: new Vector3(3.55, 3.55, 8.2), // Mentor, Laterne, Umrisse & Kundin komplett im Bild
-    target: new Vector3(0.32, 0.46, 1.55),
+    p: 0.36,
+    pos: new Vector3(2.65, 1.72, 6.65),
+    target: new Vector3(0.52, 0.6, 2.02),
+    portraitScale: 1.86,
   },
   {
-    p: 0.7,
-    pos: new Vector3(1.65, 2.55, 7.05), // Tief über dem Weg / Kalenderplatte
-    target: new Vector3(0.22, 0.36, 2.05),
+    p: 0.47,
+    pos: new Vector3(2.9, 1.62, 6.85),
+    target: new Vector3(0.6, 0.56, 2.02),
+    portraitScale: 1.88,
   },
   {
-    p: 0.85,
-    pos: new Vector3(-1.35, 5.2, 10.2), // Schwenk über den Rückweg
-    target: new Vector3(-0.22, 0.42, 0.35),
+    p: 0.56,
+    pos: new Vector3(2.82, 1.68, 6.95),
+    target: new Vector3(0.58, 0.56, 2.02),
+    portraitScale: 1.88,
+  },
+  {
+    p: 0.64,
+    pos: new Vector3(2.25, 2.48, 7.65),
+    target: new Vector3(0.42, 0.5, 2.25),
+    portraitScale: 1.9,
+  },
+  {
+    p: 0.73,
+    pos: new Vector3(1.55, 2.08, 6.95),
+    target: new Vector3(0.32, 0.4, 2.4),
+    portraitScale: 1.9,
+  },
+  {
+    p: 0.79,
+    pos: new Vector3(-0.75, 3.55, 9.2),
+    target: new Vector3(-0.05, 0.44, 1.05),
+    portraitScale: 1.88,
+  },
+  {
+    p: 0.87,
+    pos: new Vector3(-2.5, 4.6, 11.2),
+    target: new Vector3(-0.2, 0.48, 0.25),
+    portraitScale: 1.9,
+  },
+  {
+    p: 0.95,
+    pos: new Vector3(4.8, 9.5, 16.6),
+    target: new Vector3(-0.02, 0.38, 0.1),
+    portraitScale: 1.92,
   },
   {
     p: 1.0,
-    pos: new Vector3(3.1, 8.1, 12.8), // Ruhige Morgen-Totale
-    target: new Vector3(-0.05, 0.38, 0.12),
+    pos: new Vector3(5.0, 9.7, 17.0),
+    target: new Vector3(-0.02, 0.38, 0.1),
+    portraitScale: 1.92,
   },
 ];
 
-/** Catmull-Rom-Auswertung exakt entlang der p-Schlüsselpunkte (ohne Bogenlängen-Drift) */
+/** Catmull-Rom-Auswertung exakt entlang der p-Schlüsselpunkte */
 function catmullRomValue(p0: number, p1: number, p2: number, p3: number, t: number): number {
   const t2 = t * t;
   const t3 = t2 * t;
@@ -70,7 +112,11 @@ function catmullRomValue(p0: number, p1: number, p2: number, p3: number, t: numb
   );
 }
 
-function sampleKeyframes(p: number, outPos: Vector3, outTarget: Vector3): void {
+function sampleKeyframes(
+  p: number,
+  outPos: Vector3,
+  outTarget: Vector3,
+): number {
   const clamped = clamp(p, 0, 1);
   let seg = 0;
   for (let i = 0; i < KEYFRAMES.length - 1; i++) {
@@ -98,10 +144,12 @@ function sampleKeyframes(p: number, outPos: Vector3, outTarget: Vector3): void {
     catmullRomValue(k0.target.y, k1.target.y, k2.target.y, k3.target.y, t),
     catmullRomValue(k0.target.z, k1.target.z, k2.target.z, k3.target.z, t),
   );
+
+  return lerp(k1.portraitScale, k2.portraitScale, smoothstep(0, 1, t));
 }
 
 export function createCameraRig(): CameraRig {
-  const camera = new PerspectiveCamera(38, 1, 0.1, 120);
+  const camera = new PerspectiveCamera(38, 1, 0.1, 140);
 
   const basePos = new Vector3();
   const baseTarget = new Vector3();
@@ -118,21 +166,16 @@ export function createCameraRig(): CameraRig {
       const aspect = w / h;
 
       const clampedP = clamp(p, 0, 1);
-      sampleKeyframes(clampedP, basePos, baseTarget);
+      const portraitScale = sampleKeyframes(clampedP, basePos, baseTarget);
 
-      // Hochformat / schmales Fenster: Abstand so anpassen, dass Inselbreite immer komplett passt
       const isPortrait = aspect <= 1;
       camera.fov = isPortrait ? 42 : 38;
       camera.aspect = aspect;
 
       if (isPortrait) {
-        const distScale = clamp(1.04 / Math.max(aspect, 0.40), 1.0, 2.42);
+        const aspectFactor = clamp(0.46 / Math.max(aspect, 0.36), 0.76, 1.24);
+        const distScale = portraitScale * aspectFactor;
         offsetVec.copy(basePos).sub(baseTarget).multiplyScalar(distScale);
-        basePos.copy(baseTarget).add(offsetVec);
-      } else {
-        // Querformat: in den Totalen etwas Abstand, damit Überschrift und Aktionen frei stehen
-        const weiter = Math.max(1.3 - 0.3 * smoothstep(0.03, 0.25, clampedP), 1 + 0.2 * smoothstep(0.78, 0.94, clampedP));
-        offsetVec.copy(basePos).sub(baseTarget).multiplyScalar(weiter);
         basePos.copy(baseTarget).add(offsetVec);
       }
 
@@ -142,7 +185,7 @@ export function createCameraRig(): CameraRig {
         rightVec.crossVectors(viewDir, worldUp).normalize();
         upVec.crossVectors(rightVec, viewDir).normalize();
 
-        const parallaxAmp = lerp(0.32, 0.14, smoothstep(0.15, 0.5, clampedP));
+        const parallaxAmp = lerp(0.28, 0.12, smoothstep(0.15, 0.5, clampedP));
         basePos.addScaledVector(rightVec, pointerX * parallaxAmp);
         basePos.addScaledVector(upVec, -pointerY * parallaxAmp * 0.6);
       }
@@ -150,19 +193,18 @@ export function createCameraRig(): CameraRig {
       camera.position.copy(basePos);
       camera.lookAt(baseTarget);
 
-      // Bildaufbau über setViewOffset:
-      // Desktop: p=0 mittig unten (Überschrift oben), ab p≈.15 rechts der Mitte (Text links 40 %)
-      // Hochformat: immer mittig in der unteren Hälfte (Text obere 50 %)
+      // Feste Bildaufteilung über die gesamte Laufzeit:
+      // Querformat: Text links bis 42 % + Untertitel unten ab 82 % -> Motiv in x 45..97 % (Mitte 71 %), y 12..82 % (Mitte 47 %)
+      // Hochformat: Text oben bis 46 %, Geschehen in y 38..74 % (Mitte 58 %)
       let viewOffsetX = 0;
       let viewOffsetY = 0;
 
       if (isPortrait) {
         viewOffsetX = 0;
-        viewOffsetY = -0.22 * h;
+        viewOffsetY = -0.08 * h;
       } else {
-        const shiftRight = smoothstep(0.05, 0.18, clampedP);
-        viewOffsetX = lerp(0, -0.215 * w, shiftRight);
-        viewOffsetY = lerp(-0.225 * h, -0.02 * h, shiftRight);
+        viewOffsetX = -0.205 * w;
+        viewOffsetY = 0.03 * h;
       }
 
       camera.setViewOffset(w, h, viewOffsetX, viewOffsetY, w, h);

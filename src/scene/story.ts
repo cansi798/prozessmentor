@@ -9,15 +9,17 @@ import {
   Mesh,
   PCFShadowMap,
   Scene,
+  Sprite,
   Texture,
   WebGLRenderer,
 } from 'three';
+import { createBusinesses } from './businesses';
 import { createCameraRig } from './camera';
 import { createFigures } from './figures';
 import { createIsland } from './island';
 import { clamp, getNightFactor, lerp, smoothstep } from './palette';
 import { createCircularPath } from './path';
-import { createSalon } from './salon';
+import { createStudioEnvironment } from './textures';
 
 export interface StoryScene {
   setProgress(p: number): void;
@@ -57,20 +59,29 @@ export function createStoryScene(
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.04;
+  renderer.toneMappingExposure = 1.06;
+
+  // Messwerte von renderer.info für Leistungstests zugänglich machen
+  (canvas as unknown as { __rendererInfo?: WebGLRenderer['info'] }).__rendererInfo =
+    renderer.info;
 
   const scene = new Scene();
 
-  // Beleuchtung: 1 schattenwerfendes Richtungslicht + Umgebungslicht (+ max. 3 Punktlichter in Objekten)
-  const hemiLight = new HemisphereLight('#fbfaf3', '#b8aa90', 1.15);
+  // Kompakte prozedurale PMREM-Environment-Map für plastische Materialtiefe
+  const envMap = createStudioEnvironment(renderer);
+  scene.environment = envMap;
+  scene.environmentIntensity = 0.55;
+
+  // Beleuchtung: 1 schattenwerfendes Richtungslicht + Umgebungslicht (+ max. 3 Punktlichter)
+  const hemiLight = new HemisphereLight('#fbfaf3', '#b8aa90', 1.05);
   scene.add(hemiLight);
 
-  const sunLight = new DirectionalLight('#fff6e5', 2.1);
+  const sunLight = new DirectionalLight('#fff6e5', 2.15);
   sunLight.position.set(7.5, 11.5, 6.2);
   sunLight.castShadow = true;
   sunLight.shadow.camera.near = 2;
   sunLight.shadow.camera.far = 28;
-  const shadowExtent = 6.4;
+  const shadowExtent = 7.4;
   sunLight.shadow.camera.left = -shadowExtent;
   sunLight.shadow.camera.right = shadowExtent;
   sunLight.shadow.camera.top = shadowExtent;
@@ -81,25 +92,26 @@ export function createStoryScene(
 
   // Diorama-Komponenten aufbauen
   const island = createIsland();
-  const salon = createSalon();
-  const pathRig = createCircularPath(salon.doorStepWorld);
-  const figures = createFigures(pathRig, salon.doorInsideWorld);
+  const businesses = createBusinesses();
+  const pathRig = createCircularPath(businesses.doorways);
+  const figures = createFigures(pathRig, businesses.doorways);
   const cameraRig = createCameraRig();
 
   scene.add(island.group);
-  scene.add(salon.group);
+  scene.add(businesses.group);
   scene.add(pathRig.group);
   scene.add(figures.group);
 
-  // Farbziele für Lichtstimmungen
+  // Farbziele für Tages-, Dämmerungs-, Nacht- und Morgenstimmung
   const daySunColor = new Color('#fff5e2');
-  const nightSunColor = new Color('#6d928f');
+  const duskSunColor = new Color('#ffb978');
+  const nightSunColor = new Color('#7ba7a2');
   const morningSunColor = new Color('#ffe7bf');
 
   const daySkyColor = new Color('#fbfaf3');
-  const nightSkyColor = new Color('#1c3f3d');
+  const nightSkyColor = new Color('#24504d');
   const dayGroundColor = new Color('#b8aa90');
-  const nightGroundColor = new Color('#0c2625');
+  const nightGroundColor = new Color('#122e2d');
   const tmpColor = new Color();
 
   // Zustandsvariablen
@@ -142,6 +154,7 @@ export function createStoryScene(
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
     applyShadowSize(isMobile);
+    island.setMobileMode(isMobile);
 
     cameraRig.update(
       currentP,
@@ -158,30 +171,38 @@ export function createStoryScene(
 
   function updateAtmosphere(p: number): void {
     const night = getNightFactor(p);
-    const morningMix = smoothstep(0.79, 0.9, p);
+    const duskGlow = smoothstep(0.14, 0.2, p) * (1 - smoothstep(0.2, 0.25, p));
+    const morningMix = smoothstep(0.78, 0.92, p);
 
-    // Sonne wandert sanft von Mittag (Wunsch) -> Abend/Mond (Konflikt..Plan) -> Morgen (Ergebnis)
-    const sunX = lerp(7.5, -5.8, morningMix);
-    const sunY = lerp(lerp(11.5, 9.2, night), 8.6, morningMix);
-    const sunZ = lerp(6.2, 6.8, morningMix);
+    // Sichtbar wandernde Schatten von Tag -> Abenddämmerung -> Mondlicht -> Morgen
+    const dayArc = clamp(p / 0.25, 0, 1);
+    const sunAzimuth = lerp(0.68, 1.38, dayArc);
+    const daySunX = Math.cos(sunAzimuth) * 9.5;
+    const daySunZ = Math.sin(sunAzimuth) * 8.5;
+    const daySunY = lerp(11.6, 5.2, dayArc);
+
+    const morningArc = clamp((p - 0.78) / 0.22, 0, 1);
+    const mornSunX = lerp(-8.8, -5.2, morningArc);
+    const mornSunY = lerp(4.8, 9.6, morningArc);
+    const mornSunZ = lerp(5.4, 7.2, morningArc);
+
+    const sunX = lerp(lerp(daySunX, -3.5, night), mornSunX, morningMix);
+    const sunY = lerp(lerp(daySunY, 9.5, night), mornSunY, morningMix);
+    const sunZ = lerp(lerp(daySunZ, 6.8, night), mornSunZ, morningMix);
     sunLight.position.set(sunX, sunY, sunZ);
 
-    tmpColor.copy(daySunColor).lerp(morningSunColor, morningMix);
+    tmpColor.copy(daySunColor).lerp(duskSunColor, duskGlow).lerp(morningSunColor, morningMix);
     sunLight.color.copy(tmpColor).lerp(nightSunColor, night);
-    sunLight.intensity = lerp(2.15, 0.52, night);
+    sunLight.intensity = lerp(2.15, 0.68, night);
 
     hemiLight.color.copy(daySkyColor).lerp(nightSkyColor, night);
     hemiLight.groundColor.copy(dayGroundColor).lerp(nightGroundColor, night);
-    hemiLight.intensity = lerp(1.18, 0.58, night);
+    hemiLight.intensity = lerp(1.08, 0.84, night);
 
-    // Ladenbeleuchtung & offene Tür
-    const dayOpenness = (1 - smoothstep(0.16, 0.22, p)) * 0.65;
-    const morningOpenness = smoothstep(0.80, 0.86, p);
-    const salonOpenness = Math.max(dayOpenness, morningOpenness);
-    const doorOpen = smoothstep(0.81, 0.89, p);
+    scene.environmentIntensity = lerp(0.56, 0.3, night);
 
-    salon.update(salonOpenness, doorOpen, elapsedSec);
-    island.update(night, elapsedSec);
+    businesses.update(p, night, elapsedSec, reducedMotion);
+    island.update(p, night, elapsedSec, reducedMotion);
   }
 
   function renderFrame(p: number, timeSec: number): void {
@@ -206,8 +227,7 @@ export function createStoryScene(
     lastTimeMs = nowMs;
     elapsedSec += dt;
 
-    // Weiche Dämpfung für Scroll-Fortschritt und Parallaxe
-    const damp = 1 - Math.exp(-8.5 * dt);
+    const damp = 1 - Math.exp(-9.0 * dt);
     currentP += (targetP - currentP) * damp;
     if (Math.abs(targetP - currentP) < 0.0001) currentP = targetP;
 
@@ -232,7 +252,12 @@ export function createStoryScene(
   return {
     setProgress(p: number) {
       if (disposed) return;
-      targetP = clamp(Number.isFinite(p) ? p : 0, 0, 1);
+      const nextP = clamp(Number.isFinite(p) ? p : 0, 0, 1);
+      // Großer Rücksprung / Zeitsprung (> 0.3): sofort übernehmen statt weich nachlaufen
+      if (Math.abs(nextP - currentP) > 0.3 || Math.abs(nextP - targetP) > 0.3) {
+        currentP = nextP;
+      }
+      targetP = nextP;
       if (reducedMotion) {
         currentP = targetP;
         renderFrame(currentP, 0);
@@ -284,7 +309,7 @@ export function createStoryScene(
           }
         }
 
-        const mat = (obj as Mesh).material;
+        const mat = (obj as Mesh | Sprite).material;
         if (mat) {
           const mats = Array.isArray(mat) ? mat : [mat];
           for (const m of mats) {
@@ -300,6 +325,7 @@ export function createStoryScene(
         }
       });
 
+      envMap.dispose();
       if (sunLight.shadow.map) {
         sunLight.shadow.map.dispose();
       }
