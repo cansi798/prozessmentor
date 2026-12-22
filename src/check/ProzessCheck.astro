@@ -1,0 +1,516 @@
+---
+import { branchen } from '../data/branchen';
+import { site } from '../data/site';
+import { antwortoptionen } from './auswertung';
+import { bereiche } from './fragen';
+
+const berichtEndpunkt = site.berichtEndpunkt.trim();
+---
+
+<prozess-check data-bericht-endpunkt={berichtEndpunkt}>
+  <noscript>
+    <h2>Prozess-Check</h2>
+    <p>Aktivieren Sie JavaScript, um die Fragen zu beantworten und Ihr Ergebnis direkt zu sehen.</p>
+  </noscript>
+
+  <section data-auswahl hidden>
+    <h2 tabindex="-1">In welcher Branche <em>arbeiten Sie?</em></h2>
+    <p class="intro">Zehn Fragen zeigen Ihnen, wo Sie es Ihren Kunden leichter machen können. Der Check dauert etwa drei Minuten.</p>
+    <form data-branchenwahl class="branchenwahl">
+      <label for="check-branche">Ihre Branche</label>
+      <select id="check-branche" required>
+        <option value="">Bitte wählen</option>
+        {branchen.map(({ id, name }) => <option value={id}>{name}</option>)}
+        <option value="andere">Andere</option>
+      </select>
+      <div class="actions"><button class="btn btn-main" type="submit">Check starten</button></div>
+    </form>
+  </section>
+
+  <section data-fragen hidden>
+    <div class="fragenlayout">
+      <aside class="bereiche" aria-label="Fortschritt nach Bereichen">
+        <p>Ihre Kundenreise</p>
+        <ol>
+          {bereiche.map((bereich) => <li><span>{bereich}</span><span data-bereichstand></span></li>)}
+        </ol>
+      </aside>
+
+      <div class="frage">
+        <p class="fragenstand">
+          <span id="check-fragennummer"></span>
+          <span id="check-fragenbereich"></span>
+        </p>
+        <progress value="1" max="10" aria-label="Fortschritt durch die zehn Fragen"></progress>
+        <form data-antwort novalidate>
+          <fieldset>
+            <legend><h2 tabindex="-1" data-fragetext aria-describedby="check-fragennummer check-fragenbereich"></h2></legend>
+            <div class="antworten">
+              {antwortoptionen.map(({ wert, text }) => (
+                <label class="antwort">
+                  <input type="radio" name="check-antwort" value={wert} aria-describedby="check-antwort-fehler" />
+                  <span>{text}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <p id="check-antwort-fehler" class="fehler" role="alert"></p>
+          <div class="actions frage-aktionen">
+            <button type="submit" class="btn btn-main" data-weiter>Weiter</button>
+            <button type="button" class="btn btn-ghost" data-zurueck>Zurück</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section data-ergebnis hidden>
+    <h2 tabindex="-1">Ihr Ergebnis <em>im Überblick</em></h2>
+    <p class="intro">Die Einschätzung beruht auf Ihren Antworten und dient als Orientierung für Ihren Betrieb.</p>
+    <dl class="ergebnisliste">
+      {bereiche.map((bereich) => (
+        <div>
+          <dt>{bereich}</dt>
+          <dd><span data-status></span><span data-punkte class="punkte"></span></dd>
+        </div>
+      ))}
+    </dl>
+    <div class="empfehlung">
+      <h3>Ihr erster Schritt</h3>
+      <p data-empfehlung></p>
+    </div>
+    <div class="actions erstgespraech">
+      <a href="/erstgespraech/" class="btn btn-main">Kostenloses Erstgespräch buchen</a>
+    </div>
+
+    <section class="bericht" aria-labelledby="check-bericht-titel">
+      <h3 id="check-bericht-titel">Detailbericht per E-Mail</h3>
+      <p>Der freiwillige Bericht enthält für jeden Bereich eine Empfehlung mit Begründung und einem Prüfpunkt für die Umsetzung.</p>
+      <p data-versand-aus>Der Versand des Detailberichts ist noch nicht eingerichtet.</p>
+      <form data-bericht hidden novalidate>
+        <label for="check-email">Ihre E-Mail-Adresse</label>
+        <input id="check-email" type="email" autocomplete="email" maxlength="254" required aria-describedby="check-email-fehler check-bericht-daten" />
+        <p class="fehler" id="check-email-fehler" role="alert"></p>
+        <p id="check-bericht-daten">
+          Wenn Sie den Bericht anfordern, übertragen wir Ihre E-Mail-Adresse, Ihre Branche und Ihre Antworten, um den Bericht zu erstellen und Ihnen zuzusenden. <a href="/datenschutz/">Datenschutzhinweise</a>
+        </p>
+        <div class="actions"><button type="submit" class="btn btn-ghost">Detailbericht anfordern</button></div>
+        <p class="versandstatus" data-versandstatus role="status"></p>
+      </form>
+    </section>
+    <div class="actions ergebnis-aktionen">
+      <button type="button" class="btn btn-ghost" data-bearbeiten>Letzte Antwort ändern</button>
+      <button type="button" class="btn btn-ghost" data-neustart>Check neu starten</button>
+    </div>
+  </section>
+</prozess-check>
+
+<script>
+  import { antwortoptionen, auswerten, type Antwort } from './auswertung';
+  import { bereiche, fragenkatalog, type CheckBranche } from './fragen';
+
+  function istBranche(wert: string | null): wert is CheckBranche {
+    return wert !== null && Object.hasOwn(fragenkatalog, wert);
+  }
+
+  class ProzessCheck extends HTMLElement {
+    connectedCallback() {
+      const element = <T extends HTMLElement>(selektor: string) => this.querySelector<T>(selektor)!;
+      const auswahl = element('[data-auswahl]');
+      const fragenansicht = element('[data-fragen]');
+      const ergebnisansicht = element('[data-ergebnis]');
+      const select = element<HTMLSelectElement>('#check-branche');
+      const frage = element('[data-fragetext]');
+      const progress = element<HTMLProgressElement>('progress');
+      const weiter = element<HTMLButtonElement>('[data-weiter]');
+      const zurueck = element<HTMLButtonElement>('[data-zurueck]');
+      const antwortfehler = element('#check-antwort-fehler');
+      const radios = [...this.querySelectorAll<HTMLInputElement>('input[type=radio]')];
+      const bereichsstand = [...this.querySelectorAll<HTMLElement>('[data-bereichstand]')];
+      const status = [...this.querySelectorAll<HTMLElement>('[data-status]')];
+      const punkte = [...this.querySelectorAll<HTMLElement>('[data-punkte]')];
+      const bericht = element<HTMLFormElement>('[data-bericht]');
+      const versandAus = element('[data-versand-aus]');
+      const email = element<HTMLInputElement>('#check-email');
+      const emailfehler = element('#check-email-fehler');
+      const versandstatus = element('[data-versandstatus]');
+      const senden = bericht.querySelector('button')!;
+
+      // Berichte nur an den konfigurierten Endpunkt auf derselben Website senden.
+      let endpunkt: URL | undefined;
+      try {
+        const konfiguriert = this.dataset.berichtEndpunkt;
+        if (konfiguriert) {
+          const url = new URL(konfiguriert, window.location.origin);
+          if (url.origin === window.location.origin && /^https?:$/.test(url.protocol)) endpunkt = url;
+        }
+      } catch {
+        // Ungültige Konfiguration entspricht einem nicht verfügbaren Versand.
+      }
+      bericht.hidden = !endpunkt;
+      versandAus.hidden = Boolean(endpunkt);
+
+      const vorauswahl = new URLSearchParams(window.location.search).get('branche');
+      select.value = istBranche(vorauswahl) ? vorauswahl : '';
+      auswahl.hidden = false;
+
+      const antwortenJeBranche = new Map<CheckBranche, (Antwort | undefined)[]>();
+      let branche: CheckBranche = 'andere';
+      let antworten: (Antwort | undefined)[] = [];
+      let index = 0;
+      let anfrage: AbortController | undefined;
+
+      function ansichtZeigen(ansicht: HTMLElement) {
+        for (const abschnitt of [auswahl, fragenansicht, ergebnisansicht]) {
+          abschnitt.hidden = abschnitt !== ansicht;
+        }
+        ansicht.querySelector('h2')?.focus();
+      }
+
+      function antwortfehlerSetzen(text: string) {
+        antwortfehler.textContent = text;
+        for (const radio of radios) {
+          if (text) radio.setAttribute('aria-invalid', 'true');
+          else radio.removeAttribute('aria-invalid');
+        }
+      }
+
+      function emailfehlerSetzen(text: string) {
+        emailfehler.textContent = text;
+        if (text) email.setAttribute('aria-invalid', 'true');
+        else email.removeAttribute('aria-invalid');
+      }
+
+      function frageZeigen() {
+        const katalog = fragenkatalog[branche];
+        const aktuell = katalog[index];
+        frage.textContent = aktuell.text;
+        element('#check-fragennummer').textContent = `Frage ${index + 1} von ${katalog.length}`;
+        element('#check-fragenbereich').textContent = aktuell.bereich;
+        progress.max = katalog.length;
+        progress.value = index + 1;
+        antwortfehlerSetzen('');
+        for (const radio of radios) radio.checked = radio.value === antworten[index];
+        weiter.textContent = index === katalog.length - 1 ? 'Ergebnis ansehen' : 'Weiter';
+        zurueck.textContent = index === 0 ? 'Branche ändern' : 'Zurück';
+
+        bereiche.forEach((bereich, position) => {
+          const stand = bereichsstand[position];
+          const eintrag = stand.parentElement!;
+          const anzahl = katalog.filter((frage, i) => frage.bereich === bereich && antworten[i] !== undefined).length;
+          stand.textContent = `${anzahl} von 2`;
+          if (bereich === aktuell.bereich) eintrag.setAttribute('aria-current', 'step');
+          else eintrag.removeAttribute('aria-current');
+        });
+
+        ansichtZeigen(fragenansicht);
+      }
+
+      function ergebnisZeigen() {
+        const ergebnis = auswerten(fragenkatalog[branche], antworten);
+        if (!ergebnis) return;
+        ergebnis.bereiche.forEach((bereich, position) => {
+          status[position].textContent = bereich.status;
+          punkte[position].textContent = `${bereich.punkte} von 4 Punkten`;
+        });
+        element('[data-empfehlung]').textContent = ergebnis.ersterSchritt;
+        ansichtZeigen(ergebnisansicht);
+      }
+
+      function versandZuruecksetzen() {
+        anfrage?.abort();
+        anfrage = undefined;
+        email.readOnly = false;
+        senden.removeAttribute('aria-disabled');
+        senden.textContent = 'Detailbericht anfordern';
+        versandstatus.textContent = '';
+        emailfehlerSetzen('');
+      }
+
+      element('[data-branchenwahl]').addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (!istBranche(select.value)) return;
+        branche = select.value;
+        antworten = antwortenJeBranche.get(branche) ?? Array(fragenkatalog[branche].length).fill(undefined);
+        antwortenJeBranche.set(branche, antworten);
+        index = 0;
+        frageZeigen();
+      });
+
+      for (const [position, radio] of radios.entries()) {
+        radio.addEventListener('change', () => {
+          if (!radio.checked) return;
+          antworten[index] = antwortoptionen[position].wert;
+          antwortfehlerSetzen('');
+          const aktuell = bereichsstand[Math.floor(index / 2)];
+          const start = index - index % 2;
+          const anzahl = antworten.slice(start, start + 2).filter((antwort) => antwort !== undefined).length;
+          aktuell.textContent = `${anzahl} von 2`;
+        });
+      }
+
+      element('[data-antwort]').addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (antworten[index] === undefined) {
+          antwortfehlerSetzen('Wählen Sie bitte eine Antwort aus.');
+          radios[0].focus();
+          return;
+        }
+        if (index === fragenkatalog[branche].length - 1) ergebnisZeigen();
+        else {
+          index += 1;
+          frageZeigen();
+        }
+      });
+
+      zurueck.addEventListener('click', () => {
+        if (index === 0) ansichtZeigen(auswahl);
+        else {
+          index -= 1;
+          frageZeigen();
+        }
+      });
+
+      element('[data-bearbeiten]').addEventListener('click', () => {
+        versandZuruecksetzen();
+        frageZeigen();
+      });
+
+      element('[data-neustart]').addEventListener('click', () => {
+        versandZuruecksetzen();
+        antwortenJeBranche.clear();
+        antworten = [];
+        bericht.reset();
+        ansichtZeigen(auswahl);
+      });
+
+      email.addEventListener('input', () => {
+        emailfehlerSetzen('');
+        versandstatus.textContent = '';
+        senden.removeAttribute('aria-disabled');
+        senden.textContent = 'Detailbericht anfordern';
+      });
+
+      bericht.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!endpunkt || anfrage || senden.getAttribute('aria-disabled') === 'true') return;
+        if (!auswerten(fragenkatalog[branche], antworten)) return;
+
+        emailfehlerSetzen('');
+        if (!email.validity.valid) {
+          emailfehlerSetzen('Geben Sie bitte eine gültige E-Mail-Adresse ein.');
+          email.focus();
+          return;
+        }
+
+        const controller = new AbortController();
+        anfrage = controller;
+        const timeout = window.setTimeout(() => controller.abort(), 8000);
+        email.readOnly = true;
+        senden.setAttribute('aria-disabled', 'true');
+        versandstatus.textContent = 'Der Bericht wird angefordert …';
+
+        try {
+          const response = await fetch(endpunkt, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: email.value, branche, antworten }),
+            signal: controller.signal,
+            redirect: 'error',
+          });
+          if (anfrage !== controller) return;
+          if (!response.ok || response.headers.get('Content-Type')?.includes('text/html')) {
+            if (response.status === 422) {
+              emailfehlerSetzen('Prüfen Sie bitte die E-Mail-Adresse und versuchen Sie es erneut.');
+              email.readOnly = false;
+              email.focus();
+            }
+            throw new Error('Berichtsanfrage fehlgeschlagen');
+          }
+          versandstatus.textContent = 'Ihre Anfrage wurde angenommen. Prüfen Sie in Kürze Ihr E-Mail-Postfach.';
+          senden.textContent = 'Detailbericht angefordert';
+        } catch {
+          if (anfrage !== controller) return;
+          versandstatus.textContent = controller.signal.aborted
+            ? 'Der Versand hat zu lange gedauert. Sie können es erneut versuchen.'
+            : 'Der Bericht konnte nicht angefordert werden. Sie können es erneut versuchen.';
+          senden.removeAttribute('aria-disabled');
+          senden.textContent = 'Erneut versuchen';
+        } finally {
+          window.clearTimeout(timeout);
+          if (anfrage === controller) {
+            anfrage = undefined;
+            email.readOnly = false;
+          }
+        }
+      });
+    }
+  }
+
+  customElements.define('prozess-check', ProzessCheck);
+</script>
+
+<style>
+  prozess-check {
+    display: block;
+    max-width: 60rem;
+    margin-inline: auto;
+    container-type: inline-size;
+  }
+  [hidden] { display: none !important; }
+  [data-auswahl], [data-ergebnis], noscript {
+    display: block;
+    max-width: 44rem;
+    margin-inline: auto;
+  }
+  h2 { scroll-margin-block-start: 5rem; hyphens: auto; }
+  .intro {
+    margin-block-start: 1rem;
+    color: var(--ink-soft);
+  }
+  .branchenwahl { margin-block-start: 2rem; }
+  form > label {
+    display: block;
+    font-weight: 650;
+    margin-block-end: .4rem;
+  }
+  select, input[type="email"] {
+    width: 100%;
+    max-width: 27rem;
+    min-height: 52px;
+    padding: .65rem .85rem;
+    border: 1px solid var(--ink-soft);
+    border-radius: .45rem;
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+  }
+  .branchenwahl .actions { margin-block-start: 1.15rem; }
+  .fragenlayout { display: grid; }
+  .frage { min-width: 0; }
+  .bereiche { display: none; }
+  .fragenstand {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: .15rem 1rem;
+    max-width: none;
+    color: var(--ink-soft);
+    font-size: .95rem;
+  }
+  #check-fragenbereich { color: var(--petrol-dark); font-weight: 650; }
+  progress {
+    display: block;
+    width: 100%;
+    height: .3rem;
+    margin-block: .55rem 1.8rem;
+    border: 0;
+    border-radius: .3rem;
+    background: var(--paper-2);
+    accent-color: var(--petrol);
+  }
+  progress::-webkit-progress-bar { background: var(--paper-2); border-radius: .3rem; }
+  progress::-webkit-progress-value { background: var(--petrol); border-radius: .3rem; }
+  progress::-moz-progress-bar { background: var(--petrol); border-radius: .3rem; }
+  fieldset {
+    padding: 0;
+    margin: 0;
+    border: 0;
+    min-inline-size: 0;
+  }
+  legend { padding: 0; max-width: 100%; }
+  .antworten { margin-block-start: 1.5rem; border-top: 1px solid var(--ink-soft); }
+  .antwort {
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+    min-height: 56px;
+    padding: .55rem .75rem;
+    border-bottom: 1px solid var(--ink-soft);
+    cursor: pointer;
+    transition: background-color .18s ease;
+  }
+  .antwort input {
+    width: 1.2rem;
+    height: 1.2rem;
+    flex: none;
+    margin: 0;
+    accent-color: var(--petrol);
+    cursor: inherit;
+  }
+  .antwort:hover, .antwort:has(:checked) { background: var(--paper-2); }
+  .antwort:has(:checked) span { font-weight: 650; }
+  .antwort:has(:focus-visible) {
+    outline: 3px solid var(--petrol);
+    outline-offset: -3px;
+  }
+  .fehler { color: var(--danger); }
+  .fehler:not(:empty) { margin-block-start: .55rem; }
+  .fehler:empty, .versandstatus:empty { margin: 0; }
+  .frage-aktionen { margin-block-start: 1.3rem; }
+  .ergebnisliste {
+    margin-block: 1.65rem;
+    border-top: 1px solid var(--line);
+  }
+  .ergebnisliste > div {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .2rem 1rem;
+    padding-block: .65rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .ergebnisliste dt { font-weight: 650; }
+  .ergebnisliste dd { display: flex; flex-wrap: wrap; gap: .15rem .65rem; min-width: 0; }
+  [data-status] {
+    color: var(--petrol-dark);
+    font-weight: 600;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+  .punkte { color: var(--ink-soft); font-size: .9em; align-self: center; }
+  .empfehlung {
+    border-left: 3px solid var(--petrol);
+    padding: .7rem 0 .7rem 1rem;
+  }
+  .empfehlung p, .bericht p:not(:empty) { margin-block-start: .55rem; }
+  .erstgespraech { margin-block: 1.35rem 2rem; }
+  .bericht {
+    border-top: 1px solid var(--line);
+    padding-block-start: 1.4rem;
+  }
+  [data-bericht] { margin-block-start: 1rem; }
+  [data-bericht] .actions { margin-block-start: .65rem; }
+  [data-versand-aus] { color: var(--ink-soft); font-weight: 600; }
+  button[aria-disabled="true"] { color: var(--ink-soft); cursor: default; background: transparent; }
+  .bericht a { display: inline-flex; align-items: center; min-height: 44px; }
+  .ergebnis-aktionen { margin-block-start: 1.4rem; }
+  @container (max-width: 25rem) {
+    .ergebnisliste > div { display: grid; grid-template-columns: minmax(0, 1fr); }
+  }
+  @container (max-width: 17rem) {
+    .btn { padding-inline: .75rem; }
+    .empfehlung { padding-inline-start: .65rem; }
+  }
+  @media (min-width: 1024px) {
+    @container (min-width: 52rem) {
+      .fragenlayout {
+        grid-template-columns: minmax(13rem, 1fr) minmax(0, 3fr);
+        gap: clamp(2rem, 5vw, 4rem);
+      }
+      .bereiche {
+        display: block;
+        align-self: start;
+        border-right: 1px solid var(--line);
+        padding-inline-end: 1rem;
+        font-size: .9rem;
+      }
+      .bereiche p { font-weight: 650; margin-block-end: .6rem; }
+      .bereiche ol { padding: 0; list-style: none; }
+      .bereiche li { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 .6rem; padding: .4rem 0; }
+      .bereiche [aria-current] { color: var(--petrol-dark); font-weight: 700; }
+      [data-bereichstand] { color: var(--ink-soft); white-space: nowrap; }
+    }
+  }
+</style>

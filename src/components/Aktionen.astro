@@ -1,0 +1,8 @@
+---
+interface Props { branche?: string }
+const { branche } = Astro.props;
+---
+<div class="actions">
+  <a class="btn btn-main" href="/erstgespraech/">Kostenloses Erstgespräch buchen</a>
+  <a class="btn btn-ghost" href={`/prozess-check/${branche ? `?branche=${branche}` : ''}`}>Prozess-Check starten</a>
+</div>

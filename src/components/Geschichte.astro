@@ -1,0 +1,135 @@
+---
+import Aktionen from './Aktionen.astro';
+---
+<section class="geschichte" aria-label="Eine Kundin auf dem Weg zurück">
+  <div class="buehne" aria-hidden="true"><canvas></canvas></div>
+
+  <div class="kapitel k1">
+    <div class="text">
+      <h1>Machen Sie es Ihren Kunden leicht, <em>wiederzukommen.</em></h1>
+      <p class="lead">Ich finde mit Ihnen die Stelle, an der Kunden aufgeben. Und wir schließen sie.</p>
+      <Aktionen />
+    </div>
+    <img class="standbild" src="/story/1.webp" alt="" width="1200" height="750" />
+  </div>
+  <div class="kapitel dunkel">
+    <div class="text">
+      <h2>Sie will wieder buchen. <em>Der Salon hat zu.</em></h2>
+      <p class="lead">Ein Beispiel: Abends gibt es nur eine Telefonnummer. Morgen hat sie es vergessen.</p>
+    </div>
+    <img class="standbild" src="/story/2.webp" alt="" width="1200" height="750" loading="lazy" />
+  </div>
+  <div class="kapitel dunkel">
+    <div class="text">
+      <h2>Genau da <em>steige ich ein.</em></h2>
+      <p class="lead">Im Tagesgeschäft fehlt die Zeit für diesen Blick. Ich gehe den Weg Ihrer Kunden mit Ihnen.</p>
+    </div>
+    <img class="standbild" src="/story/3.webp" alt="" width="1200" height="750" loading="lazy" />
+  </div>
+  <div class="kapitel dunkel">
+    <div class="text">
+      <h2>Erst optimieren. <em>Dann investieren.</em></h2>
+      <ol>
+        <li>Kundenweg gehen</li>
+        <li>Vorhandenes prüfen</li>
+        <li>Lücke schließen</li>
+      </ol>
+    </div>
+    <img class="standbild" src="/story/4.webp" alt="" width="1200" height="750" loading="lazy" />
+  </div>
+  <div class="kapitel">
+    <div class="text">
+      <h2>Morgens steht <em>der Termin.</em></h2>
+      <p class="lead">Der vorhandene Kalender nimmt jetzt Onlinebuchungen an. Sie bucht abends selbst.</p>
+      <Aktionen />
+    </div>
+    <img class="standbild" src="/story/5.webp" alt="" width="1200" height="750" loading="lazy" />
+  </div>
+</section>
+
+<script>
+  const wurzel = document.querySelector<HTMLElement>('.geschichte')!;
+  const canvas = wurzel.querySelector('canvas')!;
+  const texte = [...wurzel.querySelectorAll<HTMLElement>('.text')];
+  const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  async function start() {
+    const { createStoryScene } = await import('../scene/story');
+    const szene = createStoryScene(canvas, { reducedMotion: false, onReady: () => wurzel.classList.add('bereit') });
+    wurzel.classList.add('raum');
+    let wartet = false;
+    const lies = () => {
+      wartet = false;
+      const r = wurzel.getBoundingClientRect();
+      const h = innerHeight;
+      const p = Math.min(1, Math.max(0, -r.top / (r.height - h)));
+      szene.setProgress(p);
+      const nacht = p > 0.19 && p < 0.82;
+      wurzel.classList.toggle('nacht', nacht);
+      document.documentElement.classList.toggle('kopf-nacht', nacht && r.bottom > 72);
+      // Texte blenden beim Herein- und Hinausscrollen, bleiben aber im Dokument lesbar
+      for (const t of texte) {
+        const b = t.getBoundingClientRect();
+        const ein = t === texte[0] ? 1 : (h * 0.62 - b.top) / (h * 0.24);
+        const aus = (b.bottom - 60) / (h * 0.2);
+        t.style.opacity = String(Math.min(1, Math.max(0, Math.min(ein, aus))));
+      }
+    };
+    const plane = () => { if (!wartet) { wartet = true; requestAnimationFrame(lies); } };
+    addEventListener('scroll', plane, { passive: true });
+    addEventListener('resize', () => { szene.resize(); plane(); });
+    if (matchMedia('(pointer: fine)').matches) {
+      addEventListener('pointermove', (e) => szene.setPointer((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1), { passive: true });
+    }
+    let sichtbar = true;
+    const aktiv = () => szene.setActive(sichtbar && !document.hidden);
+    new IntersectionObserver(([e]) => { sichtbar = e.isIntersecting; aktiv(); }).observe(wurzel);
+    document.addEventListener('visibilitychange', aktiv);
+    canvas.addEventListener('webglcontextlost', () => wurzel.classList.remove('raum', 'nacht', 'bereit'));
+    szene.resize();
+    lies();
+  }
+  // Ohne WebGL oder bei reduzierter Bewegung bleibt die bebilderte Fassung stehen.
+  if (!ruhig) start().catch(() => { wurzel.classList.remove('raum', 'nacht'); });
+</script>
+
+<style>
+  .geschichte { position: relative; }
+  .buehne { display: none; }
+  .text { display: grid; gap: 1.4rem; justify-items: start; }
+  .kapitel { padding: clamp(3rem, 7vw, 6rem) var(--gutter); display: grid; gap: 2rem; justify-items: center; }
+  .standbild { width: min(100%, 60rem); height: auto; border-radius: var(--radius); }
+  .dunkel { background: var(--night); color: var(--paper); }
+  .dunkel .lead { color: #c9d6d2; }
+  .text { max-width: 60rem; }
+  .k1 .text { justify-items: center; text-align: center; }
+  ol { padding: 0; margin: 0; list-style: none; counter-reset: s; display: grid; gap: 1rem; font-size: clamp(1.1rem, 1rem + .5vw, 1.3rem); line-height: 1.4; }
+  li { counter-increment: s; display: grid; grid-template-columns: 2.4rem 1fr; }
+  li::before { content: counter(s); font: italic 450 1.5em/1 var(--serif); color: var(--lamp); }
+
+  /* 3D-Fassung */
+  .raum { background: var(--paper); transition: background-color .6s; }
+  .raum.nacht { background: var(--night); }
+  .raum .standbild { display: none; }
+  .raum .buehne { display: block; position: sticky; top: 0; height: 100vh; height: 100lvh; margin-top: -72px; margin-bottom: -100vh; margin-bottom: -100lvh; opacity: 0; transition: opacity .9s; }
+  .raum.bereit .buehne { opacity: 1; }
+  .raum canvas { display: block; width: 100%; height: 100%; }
+  .raum .kapitel { position: relative; min-height: 150vh; padding-block: 0; background: none; display: block; justify-items: normal; color: var(--ink); transition: color .5s; }
+  .raum.nacht .kapitel { color: var(--paper); }
+  .raum .lead { color: inherit; }
+  .raum .text { position: sticky; top: 28vh; padding-bottom: 2rem; }
+  .raum .k1 .text { position: relative; top: 72px; padding-top: clamp(1rem, 4vh, 3.5rem); margin-inline: auto; }
+  .raum .kapitel:not(.k1) .text { width: min(40%, 33rem); margin-left: max(0px, calc((100vw - var(--wrap)) / 2 - var(--gutter))); }
+  .raum .kapitel:last-of-type { min-height: 125vh; }
+  .raum .k1 h1 { font-size: clamp(2.3rem, min(1.3rem + 4.3vw, 9vh), 4.9rem); }
+  .raum.nacht :global(.btn-main) { background: var(--paper); color: var(--ink); }
+  @media (max-aspect-ratio: 1/1), (max-width: 767px) {
+    .raum .kapitel:not(.k1) .text { width: 100%; margin: 0; top: 88px; }
+    .raum .k1 .text { gap: 1rem; padding-top: .75rem; }
+    .raum .k1 h1 { font-size: clamp(2rem, 9.4vw, 4rem); }
+  }
+</style>
+<style is:global>
+  .kopf-nacht { --kopf: var(--night); --kopf-ink: var(--paper); }
+  .kopf-nacht .kopf { --zeichen: var(--paper); }
+</style>

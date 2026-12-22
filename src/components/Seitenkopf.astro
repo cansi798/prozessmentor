@@ -1,0 +1,12 @@
+---
+interface Props { titel: string; betont: string; text?: string }
+const { titel, betont, text } = Astro.props;
+---
+<header class="wrap">
+  <h1>{titel} <em>{betont}</em></h1>
+  {text && <p class="lead">{text}</p>}
+</header>
+<style>
+  header { padding-block: clamp(3rem, 8vw, 6.5rem) clamp(2rem, 4vw, 3.5rem); display: grid; gap: 1.5rem; }
+  h1 { max-width: 17ch; }
+</style>

@@ -1,0 +1,118 @@
+---
+import '@fontsource-variable/hanken-grotesk';
+import '@fontsource-variable/newsreader/wght-italic.css';
+import '../styles/global.css';
+import Logo from '../components/Logo.astro';
+import { site } from '../data/site';
+import { adresse } from '../data/adresse';
+interface Props { title: string; seitentitel?: string; description: string; noindex?: boolean; pfad?: [string, string][]; daten?: Record<string, unknown>[] }
+const { title, seitentitel, description, noindex = false, pfad = [], daten = [] } = Astro.props;
+const kopfTitel = seitentitel ?? `${title} · ${site.name}`;
+const start = adresse('/', Astro.site);
+const kanonisch = new URL(Astro.url.pathname, Astro.site).href;
+const graph = [
+  { '@type': 'Organization', '@id': `${start}#anbieter`, name: site.name, url: start, logo: adresse('/logo/zeichen.svg', Astro.site) },
+  { '@type': 'WebSite', '@id': `${start}#website`, name: site.name, url: start, inLanguage: 'de', publisher: { '@id': `${start}#anbieter` } },
+  { '@type': 'WebPage', '@id': kanonisch, url: kanonisch, name: kopfTitel, description, inLanguage: 'de', isPartOf: { '@id': `${start}#website` } },
+  ...(pfad.length ? [{ '@type': 'BreadcrumbList', itemListElement: [['/', 'Startseite'], ...pfad].map(([p, name], i) => ({ '@type': 'ListItem', position: i + 1, name, item: adresse(p, Astro.site) })) }] : []),
+  ...daten,
+];
+const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replaceAll('<', '\\u003c');
+const nav = [
+  ['/arbeitsweise/', 'Arbeitsweise'],
+  ['/branchen/', 'Branchen'],
+  ['/ueber-mich/', 'Über mich'],
+  ['/wissen/', 'Wissen & Impulse'],
+] as const;
+const hier = Astro.url.pathname;
+---
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{kopfTitel}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={kopfTitel} />
+    <meta property="og:description" content={description} />
+    <meta property="og:locale" content="de_DE" />
+    <meta name="theme-color" content="#fbfaf3" />
+    {(noindex || !site.indexieren) && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={kanonisch} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={kanonisch} />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:image" content={adresse('/teilen.jpg', Astro.site)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script is:inline type="application/ld+json" set:html={ld} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip" href="#inhalt">Zum Inhalt springen</a>
+    <header class="kopf">
+      <div class="wrap reihe">
+        <a class="marke" href="/" aria-label="Prozessmentor, zur Startseite"><Logo /></a>
+        <button class="menue" type="button" aria-expanded="false" aria-controls="nav">Menü</button>
+        <nav id="nav" aria-label="Hauptnavigation">
+          {nav.map(([href, text]) => (
+            <a href={href} aria-current={hier.startsWith(href) ? 'page' : undefined}>{text}</a>
+          ))}
+          <a class="btn btn-main klein" href="/erstgespraech/">Erstgespräch buchen</a>
+        </nav>
+      </div>
+    </header>
+    <main id="inhalt" tabindex="-1"><slot /></main>
+    <footer class="fuss">
+      <div class="wrap reihe">
+        <p>Erst optimieren. <em>Dann investieren.</em></p>
+        <nav aria-label="Fußbereich">
+          <a href="/prozess-check/">Prozess-Check</a>
+          <a href="/impressum/">Impressum</a>
+          <a href="/datenschutz/">Datenschutz</a>
+        </nav>
+      </div>
+    </footer>
+    <script>
+      const knopf = document.querySelector<HTMLButtonElement>('.menue')!;
+      const nav = document.getElementById('nav')!;
+      const setze = (auf: boolean) => {
+        knopf.setAttribute('aria-expanded', String(auf));
+        knopf.textContent = auf ? 'Schließen' : 'Menü';
+        nav.classList.toggle('auf', auf);
+      };
+      knopf.addEventListener('click', () => setze(knopf.getAttribute('aria-expanded') !== 'true'));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && nav.classList.contains('auf')) { setze(false); knopf.focus(); }
+      });
+      document.addEventListener('click', (e) => {
+        if (!(e.target as Element).closest('.kopf')) setze(false);
+      });
+    </script>
+  </body>
+</html>
+<style>
+  main:focus { outline: none; }
+  .kopf { position: sticky; top: 0; z-index: 20; background: var(--kopf, var(--paper)); color: var(--kopf-ink, var(--ink)); transition: background-color .5s, color .5s; }
+  .reihe { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 72px; }
+  .marke { color: inherit; text-decoration: none; display: inline-flex; min-height: 44px; align-items: center; }
+  .kopf nav { display: flex; align-items: center; gap: clamp(1rem, 2.2vw, 2rem); }
+  .kopf nav a:not(.btn) { color: inherit; text-decoration: none; font-weight: 500; font-size: 1rem; padding-block: .7rem; white-space: nowrap; }
+  .kopf nav a:not(.btn):hover, .kopf nav a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .4em; }
+  .klein { min-height: 44px; padding: .55rem 1.2rem; font-size: 1rem; white-space: nowrap; }
+  .menue { display: none; min-height: 44px; padding: 0 1.1rem; border-radius: 999px; border: 1.5px solid currentColor; background: none; color: inherit; font: 600 1rem var(--sans); cursor: pointer; }
+  @media (max-width: 1023px) {
+    .menue { display: block; }
+    .kopf nav { display: none; position: absolute; inset: 100% 0 auto; flex-direction: column; align-items: stretch; gap: 0; padding: .5rem var(--gutter) 1.5rem; background: var(--paper); color: var(--ink); border-bottom: 1px solid var(--line); max-height: calc(100dvh - 72px); overflow: auto; }
+    .kopf nav.auf { display: flex; }
+    .kopf nav a:not(.btn) { padding-block: .9rem; font-size: 1.2rem; border-bottom: 1px solid var(--line); }
+    .klein { margin-top: 1.25rem; min-height: 52px; }
+  }
+  .fuss { border-top: 1px solid var(--line); padding-block: 1.5rem; }
+  .fuss p { font-weight: 600; }
+  .fuss nav { display: flex; flex-wrap: wrap; gap: 0 1.75rem; }
+  .fuss nav a { color: inherit; min-height: 44px; display: inline-flex; align-items: center; }
+  @media (max-width: 767px) { .fuss .reihe { flex-direction: column; align-items: flex-start; gap: .5rem; } }
+</style>

@@ -1,0 +1,31 @@
+import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { defineConfig } from 'astro/config';
+
+const site = process.env.SITE_URL ?? 'http://localhost:4321';
+const base = (process.env.BASE_PATH ?? '').replace(/\/$/, '');
+
+/** Interne Links stehen im Quelltext ab „/“. Liegt die Website in einem Unterordner (GitHub Pages), wird er hier ergänzt. */
+const unterordner = {
+  name: 'unterordner',
+  hooks: {
+    'astro:build:done': async ({ dir }) => {
+      if (!base) return;
+      const wurzel = fileURLToPath(dir);
+      for (const f of await readdir(wurzel, { recursive: true })) {
+        if (!f.endsWith('.html')) continue;
+        const html = await readFile(wurzel + f, 'utf8');
+        await writeFile(wurzel + f, html.replace(/\b(href|src)="\/(?!\/)([^"]*)"/g, (alles, attr, pfad) =>
+          `/${pfad}`.startsWith(`${base}/`) ? alles : `${attr}="${base}/${pfad}"`));
+      }
+    },
+  },
+};
+
+export default defineConfig({
+  site,
+  base: base || '/',
+  trailingSlash: 'always',
+  devToolbar: { enabled: false },
+  integrations: [unterordner],
+});

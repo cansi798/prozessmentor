@@ -1,0 +1,20 @@
+---
+/** Das P ist ein Kundenweg: Er führt hinaus, macht einen Bogen und kommt zurück. Der Punkt ist der Kunde. */
+---
+<svg class="zeichen" width="36" height="36" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+  <path pathLength="100" d="M16.5 60V25.5A17.5 17.5 0 1 1 38.5 42.6" stroke="var(--zeichen, var(--petrol))" stroke-width="12" />
+  <circle cx="30" cy="43.4" r="6.8" />
+</svg>
+<span>Prozessmentor</span>
+<style>
+  span { font-weight: 700; font-size: 1.25rem; letter-spacing: -.035em; margin-left: .45rem; }
+  .zeichen { overflow: visible; }
+  path { stroke-dasharray: 100; animation: weg .9s var(--ease) both; transition: stroke .5s; }
+  circle { fill: #f0a93a; animation: heim .5s .75s cubic-bezier(.3, 1.6, .5, 1) both; transform-origin: 30px 43px; }
+  :global(.marke:hover) path { animation-name: weg2; }
+  :global(.marke:hover) circle { animation-name: heim2; }
+  @keyframes weg { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+  @keyframes weg2 { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+  @keyframes heim { from { transform: translateX(14px) scale(0); } to { transform: none; } }
+  @keyframes heim2 { from { transform: translateX(14px) scale(0); } to { transform: none; } }
+</style>

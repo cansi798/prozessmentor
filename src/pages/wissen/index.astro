@@ -1,0 +1,15 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Seitenkopf from '../../components/Seitenkopf.astro';
+---
+<Layout title="Wissen & Impulse" pfad={[['/wissen/', 'Wissen & Impulse']]} description="Praktische Leitfäden für kleine Betriebe, die ihren Kunden das Wiederkommen erleichtern wollen.">
+  <Seitenkopf titel="Kleine Tests," betont="klare Antworten." />
+  <div class="wrap">
+    <a href="/wissen/selbsttest-kundenanfrage/"><h2>Fragen Sie bei sich selbst an</h2><p>Ein Leitfaden, mit dem Sie Ihre eigene Kundenanfrage testen.</p></a>
+  </div>
+</Layout>
+<style>
+  .wrap { padding-bottom: clamp(4rem, 9vw, 8rem); }
+  a { display: grid; gap: .5rem; padding-block: 2rem; border-block: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+  a:hover h2 { color: var(--petrol); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .2em; }
+</style>

@@ -1,0 +1,20 @@
+---
+import Aktionen from './Aktionen.astro';
+interface Props { branche?: string }
+---
+<section class="schluss section">
+  <div class="wrap">
+    <h2>Wo geben Ihre Kunden <em>heute auf?</em></h2>
+    <p class="lead">Finden wir es gemeinsam heraus.</p>
+    <Aktionen branche={Astro.props.branche} />
+  </div>
+</section>
+<style>
+  .schluss { background: var(--night); color: var(--paper); }
+  .wrap { display: grid; gap: 1.5rem; justify-items: start; }
+  .lead { color: #c9d6d2; }
+  .schluss :global(.btn-main) { background: var(--paper); color: var(--ink); }
+  .schluss :global(.btn-main:hover) { background: var(--lamp); }
+  .schluss :global(.btn-ghost:hover) { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+  .schluss :global(:focus-visible) { outline-color: var(--lamp); }
+</style>

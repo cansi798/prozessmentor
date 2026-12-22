@@ -1,0 +1,14 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import ProzessCheck from '../../check/ProzessCheck.astro';
+---
+<Layout title="Prozess-Check" seitentitel="Kostenloser Prozess-Check für kleine Betriebe · Prozessmentor" pfad={[['/prozess-check/', 'Prozess-Check']]} description="Zehn kurze Fragen, sofort ein Ergebnis. Finden Sie heraus, wo Ihre Kunden warten oder aufgeben. Kostenlos und ohne Anmeldung.">
+  <div class="wrap">
+    <h1>Der Prozess-<em>Check</em></h1>
+    <ProzessCheck />
+  </div>
+</Layout>
+<style>
+  .wrap { padding-block: clamp(1.5rem, 4vw, 3rem) clamp(4rem, 9vw, 8rem); }
+  h1 { font-size: 1.5rem; margin-bottom: clamp(1.5rem, 4vw, 3rem); }
+</style>

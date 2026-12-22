@@ -1,0 +1,12 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Seitenkopf from '../../components/Seitenkopf.astro';
+import BranchenListe from '../../components/BranchenListe.astro';
+import Schluss from '../../components/Schluss.astro';
+---
+<Layout title="Branchen" pfad={[['/branchen/', 'Branchen']]} description="Typische Stellen, an denen Kunden warten oder aufgeben, in Handwerk, Onlineshops, Friseur, Kosmetik und Dienstleistung.">
+  <Seitenkopf titel="Jeder Betrieb hat" betont="seine eigene Lücke." />
+  <div class="wrap unten"><BranchenListe /></div>
+  <Schluss />
+</Layout>
+<style>.unten { padding-bottom: clamp(4rem, 9vw, 8rem); }</style>

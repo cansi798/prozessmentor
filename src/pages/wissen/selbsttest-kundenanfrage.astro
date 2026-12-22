@@ -1,0 +1,25 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Seitenkopf from '../../components/Seitenkopf.astro';
+import Schluss from '../../components/Schluss.astro';
+---
+<Layout title="Kundenanfrage selbst testen" pfad={[['/wissen/', 'Wissen & Impulse'], ['/wissen/selbsttest-kundenanfrage/', 'Kundenanfrage selbst testen']]} daten={[{ '@type': 'Article', headline: 'Fragen Sie bei sich selbst an', datePublished: '2026-12-22', inLanguage: 'de', author: { '@type': 'Organization', name: 'Prozessmentor' } }]} description="Leitfaden: So testen Sie Ihre eigene Kundenanfrage und finden die Stelle, an der Interessenten warten.">
+  <Seitenkopf titel="Fragen Sie" betont="bei sich selbst an." text="Fünf Schritte, ein Handy, ein Zettel." />
+  <article class="wrap">
+    <h2>1. Suchen lassen</h2>
+    <p>Eine Bekannte sucht Ihren Betrieb auf dem Handy und fragt an. Notieren Sie, wo sie zögert.</p>
+    <h2>2. Abends wiederholen</h2>
+    <p>Kann man eine Nachricht hinterlassen oder buchen? Oder endet der Weg bei einer Telefonnummer?</p>
+    <h2>3. Auf Antwort warten</h2>
+    <p>Wann kommt sie? Steht darin, wie es weitergeht?</p>
+    <h2>4. Intern nachfragen</h2>
+    <p>Wer war zuständig? Zwei verschiedene Antworten heißen: Lücke gefunden.</p>
+    <h2>5. Eine Sache ändern</h2>
+    <p>Beginnen Sie dort, wo das Warten am längsten war. Dann testen Sie noch einmal.</p>
+  </article>
+  <Schluss />
+</Layout>
+<style>
+  article { display: grid; gap: .8rem; padding-bottom: clamp(4rem, 9vw, 8rem); }
+  h2 { font-size: 1.6rem; margin-top: 1.6rem; } p { font-size: 1.15rem; }
+</style>

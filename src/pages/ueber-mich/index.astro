@@ -1,0 +1,21 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Bild from '../../components/Bild.astro';
+import Schluss from '../../components/Schluss.astro';
+---
+<Layout title="Über mich" pfad={[['/ueber-mich/', 'Über mich']]} description="Ein Ansprechpartner von der Analyse bis zur Umsetzung. So arbeite ich als Prozessmentor mit kleinen Betrieben.">
+  <div class="wrap duo">
+    <div>
+      <h1>Ich höre zu.<br /><em>Dann packen wir es an.</em></h1>
+      <p class="lead">Sie haben einen Ansprechpartner, vom ersten Gespräch bis zur Umsetzung.</p>
+    </div>
+    <Bild name="gespraech" />
+  </div>
+  <Schluss />
+</Layout>
+<style>
+  .duo { display: grid; gap: 2.5rem; align-items: center; padding-block: clamp(2.5rem, 6vw, 5rem) clamp(4rem, 8vw, 7rem); }
+  .duo > div { display: grid; gap: 1.5rem; }
+  h1 { font-size: clamp(2.3rem, 1.4rem + 3.4vw, 4.2rem); }
+  @media (min-width: 900px) { .duo { grid-template-columns: 1.1fr 1fr; } }
+</style>

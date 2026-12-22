@@ -1,0 +1,38 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Bild from '../../components/Bild.astro';
+import Aktionen from '../../components/Aktionen.astro';
+import Schluss from '../../components/Schluss.astro';
+import { branchen } from '../../data/branchen';
+export const getStaticPaths = () => branchen.map((b) => ({ params: { id: b.id }, props: { b } }));
+const { b } = Astro.props;
+---
+<Layout title={b.name} seitentitel={`Kundenbindung für ${b.name} · Prozessmentor`} pfad={[['/branchen/', 'Branchen'], [`/branchen/${b.id}/`, b.name]]} description={`${b.vorher} Möglicher erster Schritt: ${b.schritt}. Beispiel für ${b.name}.`}>
+  <div class="wrap oben">
+    <p><a href="/branchen/">Branchen</a> / {b.name}</p>
+    <h1>{b.titel} <em>{b.betont}</em></h1>
+    <Aktionen branche={b.id} />
+  </div>
+  <section class="wrap wandel" aria-label="Beispiel vorher und nachher">
+    <figure><Bild name={`${b.id}-vorher`} /><figcaption><h2>Heute</h2><p>{b.vorher}</p></figcaption></figure>
+    <p class="schritt"><span>Erster Schritt</span><strong>{b.schritt}</strong></p>
+    <figure><Bild name={`${b.id}-nachher`} /><figcaption><h2>Danach</h2><p>{b.nachher}</p></figcaption></figure>
+  </section>
+  <Schluss branche={b.id} />
+</Layout>
+<style>
+  .oben { padding-block: clamp(1.5rem, 4vw, 3rem) clamp(2.5rem, 5vw, 4rem); display: grid; gap: 1.5rem; }
+  .oben > p a { display: inline-block; padding-block: .6rem; }
+  .wandel { display: grid; gap: 1.75rem; align-items: start; padding-bottom: clamp(4rem, 8vw, 7rem); }
+  figcaption { padding-top: 1.1rem; } h2 { font-size: 1.6rem; margin-bottom: .3rem; }
+  figcaption p { font-size: 1.15rem; }
+  .schritt { display: grid; gap: .4rem; justify-items: center; text-align: center; }
+  .schritt span { color: var(--ink-soft); }
+  .schritt strong { font-size: 1.25rem; line-height: 1.25; font-weight: 600; text-wrap: balance; }
+  .schritt::after { content: ''; width: 18px; height: 18px; border: solid var(--petrol); border-width: 0 4px 4px 0; transform: rotate(45deg); margin-top: .2rem; }
+  @media (min-width: 900px) {
+    .wandel { grid-template-columns: 1fr 11rem 1fr; }
+    .schritt { align-self: start; margin-top: clamp(4rem, 9vw, 7.5rem); }
+    .schritt::after { transform: rotate(-45deg); margin-top: .8rem; }
+  }
+</style>

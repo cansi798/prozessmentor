@@ -1,0 +1,19 @@
+---
+import { faq } from '../data/fragen-antworten';
+---
+<section class="section wrap">
+  <h2>Kurz <em>beantwortet</em></h2>
+  <div>{faq.map(([f, a]) => <details><summary><h3>{f}</h3></summary><p>{a}</p></details>)}</div>
+</section>
+<style>
+  section { display: grid; gap: 2rem; }
+  @media (min-width: 900px) { section { grid-template-columns: 1fr 2fr; } }
+  details { border-top: 1px solid var(--line); }
+  details:last-child { border-bottom: 1px solid var(--line); }
+  summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: 1.2rem; cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: '+'; font: 400 1.8rem/1 var(--sans); color: var(--petrol); }
+  details[open] summary::after { content: '–'; }
+  summary:hover h3 { color: var(--petrol); }
+  p { padding-bottom: 1.5rem; font-size: 1.125rem; }
+</style>
