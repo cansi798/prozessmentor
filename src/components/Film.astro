@@ -1,0 +1,171 @@
+---
+import Aktionen from './Aktionen.astro';
+/** Fünf Szenen à 6 Sekunden. Jede Aussage steht auch als Text im Dokument. */
+const szenen = [
+  ['Ihr Kunde geht zufrieden.', 'Gute Arbeit. Er will wiederkommen.'],
+  ['Dann bricht der Weg ab.', 'Keine Antwort, kein Termin, keine Info. Er gibt auf.'],
+  ['Ich finde die Lücke.', 'Wir gehen den Weg Ihrer Kunden gemeinsam.'],
+  ['Wir schließen sie.', 'Zuerst mit dem, was Sie schon haben.'],
+  ['Ihre Kunden kommen wieder.', 'In Handwerk, Handel, Studio und Büro.'],
+];
+---
+<section class="film" data-szene="0">
+  <div class="buehne" aria-hidden="true">
+    <img src="/story/1.webp" alt="" width="1200" height="750" fetchpriority="high" />
+    <canvas></canvas>
+  </div>
+  <div class="innen wrap">
+    <div class="text">
+      <h1>Machen Sie es Ihren Kunden leicht, <em>wiederzukommen.</em></h1>
+      <p class="lead">Ich finde mit Ihnen die Stelle, an der Kunden aufgeben. Und wir schließen sie.</p>
+      <Aktionen />
+    </div>
+    <div class="regie">
+      <ol class="titel" aria-label="Der Film in fünf Sätzen">
+        {szenen.map(([a, b], i) => <li class:list={{ an: i === 0 }}><strong>{a}</strong> <span>{b}</span></li>)}
+      </ol>
+      <div class="leiste" role="group" aria-label="Szene wählen">
+        {szenen.map(([a], i) => <button type="button" aria-label={`Szene ${i + 1}: ${a}`} aria-current={i === 0 ? 'true' : undefined}><i></i></button>)}
+        <button type="button" class="pause" aria-pressed="false">Film anhalten</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const film = document.querySelector<HTMLElement>('.film')!;
+  const canvas = film.querySelector('canvas')!;
+  const bild = film.querySelector('img')!;
+  const saetze = [...film.querySelectorAll('.titel li')];
+  const knoepfe = [...film.querySelectorAll<HTMLButtonElement>('.leiste button:not(.pause)')];
+  const pause = film.querySelector<HTMLButtonElement>('.pause')!;
+  const SZENE = 6, LAUF = 30, ENDE = 34;
+  const bildPfad = bild.src;
+  let aktuell = 0;
+
+  function zeige(i: number) {
+    if (i === aktuell) return;
+    aktuell = i;
+    film.dataset.szene = String(i);
+    saetze.forEach((s, n) => s.classList.toggle('an', n === i));
+    knoepfe.forEach((k, n) => n === i ? k.setAttribute('aria-current', 'true') : k.removeAttribute('aria-current'));
+    if (!film.classList.contains('raum')) bild.src = bildPfad.replace(/1\.webp$/, `${i + 1}.webp`);
+  }
+  function stimmung(nacht: boolean, imBild: boolean) {
+    film.classList.toggle('nacht', nacht);
+    document.documentElement.classList.toggle('kopf-nacht', nacht && imBild);
+  }
+
+  // Ohne WebGL oder bei reduzierter Bewegung: Standbilder, Szenen von Hand wählbar
+  let waehle = (i: number) => { zeige(i); stimmung(i > 0 && i < 4, true); knoepfe.forEach((k, n) => k.style.setProperty('--v', n <= i ? '1' : '0')); };
+  knoepfe.forEach((k, i) => k.addEventListener('click', () => waehle(i)));
+
+  async function start() {
+    const { createStoryScene } = await import('../scene/story');
+    const szene = createStoryScene(canvas, { reducedMotion: false, onReady: () => film.classList.add('bereit') });
+    film.classList.add('raum');
+    let zeit = 0, zuletzt = performance.now(), laeuft = true, imBild = true, raf = 0;
+
+    const setze = () => {
+      const p = Math.min(1, zeit / LAUF);
+      szene.setProgress(p);
+      zeige(Math.min(4, Math.floor(zeit / SZENE)));
+      stimmung(p > 0.19 && p < 0.82, film.getBoundingClientRect().bottom > 90);
+      knoepfe.forEach((k, i) => k.style.setProperty('--v', String(Math.min(1, Math.max(0, zeit / SZENE - i)))));
+      film.classList.toggle('blende', zeit > ENDE - 0.6);
+    };
+    const takt = (jetzt: number) => {
+      raf = requestAnimationFrame(takt);
+      if (laeuft) zeit += Math.min(0.1, (jetzt - zuletzt) / 1000);
+      zuletzt = jetzt;
+      if (zeit >= ENDE) zeit = 0;
+      setze();
+    };
+    const aktiv = () => {
+      const an = imBild && !document.hidden;
+      szene.setActive(an);
+      cancelAnimationFrame(raf);
+      zuletzt = performance.now();
+      if (an) raf = requestAnimationFrame(takt);
+    };
+    const schalte = () => {
+      laeuft = !laeuft;
+      pause.setAttribute('aria-pressed', String(!laeuft));
+      film.classList.toggle('steht', !laeuft);
+    };
+    waehle = (i) => { zeit = i * SZENE + 0.4; if (!laeuft) schalte(); };
+    pause.addEventListener('click', schalte);
+    film.addEventListener('click', (e) => { if (!(e.target as Element).closest('a, button, .text')) schalte(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && imBild && document.activeElement === document.body) { e.preventDefault(); schalte(); }
+    });
+    if (matchMedia('(pointer: fine)').matches) {
+      film.addEventListener('pointermove', (e) => szene.setPointer((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1), { passive: true });
+    }
+    addEventListener('resize', () => szene.resize());
+    new IntersectionObserver(([e]) => { imBild = e.isIntersecting; aktiv(); if (!imBild) stimmung(film.classList.contains('nacht'), false); }).observe(film);
+    document.addEventListener('visibilitychange', aktiv);
+    canvas.addEventListener('webglcontextlost', () => { cancelAnimationFrame(raf); film.classList.remove('raum', 'bereit'); });
+    // Für Prüfung und Videoexport: genaue Stelle ansteuern
+    film.addEventListener('film-stelle', (e) => { zeit = (e as CustomEvent<number>).detail; laeuft = false; });
+    szene.resize();
+    aktiv();
+  }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { pause.hidden = true; waehle(4); } else start().catch(() => { pause.hidden = true; film.classList.remove('raum'); });
+</script>
+
+<style>
+  .film { position: relative; height: 100svh; min-height: 640px; max-height: 1100px; overflow: hidden; background: var(--paper); transition: background-color .9s, color .6s; }
+  .film.nacht { background: var(--night); color: var(--paper); }
+  .buehne, canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .buehne { isolation: isolate; z-index: 0; }
+  canvas { opacity: 0; transition: opacity .6s; display: block; }
+  .bereit canvas { opacity: 1; }
+  .blende canvas { opacity: 0; }
+  .buehne img { position: absolute; right: 0; bottom: 12%; width: 58%; height: auto; transition: opacity .5s; }
+  .bereit .buehne img { opacity: 0; }
+  /* Leseflächen: Hintergrundfarbe läuft weich unter Text und Untertitel aus */
+  .buehne::before, .buehne::after { content: ''; position: absolute; z-index: 1; inset: 0; transition: opacity .9s; background:
+    linear-gradient(90deg, rgb(var(--g)) 30%, rgb(var(--g) / 82%) 39%, rgb(var(--g) / 0) 56%),
+    linear-gradient(0deg, rgb(var(--g) / 92%) 4%, rgb(var(--g) / 70%) 15%, rgb(var(--g) / 0) 32%); }
+  .buehne::before { --g: 251 250 243; }
+  .buehne::after { --g: 12 38 37; opacity: 0; }
+  .nacht .buehne::before { opacity: 0; }
+  .nacht .buehne::after { opacity: 1; }
+  .innen { position: relative; z-index: 1; height: 100%; pointer-events: none; }
+  .innen :global(a), .innen button { pointer-events: auto; }
+  .text { position: absolute; top: 50%; translate: 0 -54%; width: 41%; display: grid; gap: 1.5rem; justify-items: start; }
+  h1 { font-size: clamp(2.4rem, min(.7rem + 3.9vw, 9.5vh), 4.7rem); }
+  .lead { color: inherit; max-width: 30ch; }
+  .film.nacht :global(.btn-main) { background: var(--paper); color: var(--ink); }
+  .film.nacht :global(.btn-ghost:hover) { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+  .film.nacht :global(:focus-visible) { outline-color: var(--lamp); }
+  .regie { position: absolute; right: var(--gutter); bottom: 1.6rem; width: 52%; display: grid; gap: .7rem; }
+  .titel { list-style: none; padding: 0; display: grid; }
+  .titel li { grid-area: 1 / 1; align-self: end; opacity: 0; translate: 0 14px; transition: opacity .25s, translate .5s var(--ease); font-size: 1.15rem; line-height: 1.4; }
+  .titel li.an { opacity: 1; translate: 0 0; transition-delay: .2s; }
+  .titel strong { display: block; font: italic 450 clamp(1.8rem, 1rem + 1.7vw, 2.7rem)/1.1 var(--serif); letter-spacing: -.02em; }
+  .leiste { display: flex; gap: .5rem; align-items: center; }
+  .leiste button:not(.pause) { flex: 1; min-height: 44px; padding: 0; background: none; border: 0; cursor: pointer; display: grid; align-items: center; }
+  .leiste i { display: block; height: 5px; border-radius: 9px; overflow: hidden; background: linear-gradient(#f0a93a 0 0) 0 / calc(var(--v, 0) * 100%) 100% no-repeat, color-mix(in srgb, currentColor 24%, transparent); color: var(--ink); transition: height .2s; }
+  .nacht .leiste i { color: var(--paper); }
+  .leiste button:hover i { height: 9px; }
+  .pause { position: absolute; right: 0; top: 0; opacity: 0; min-height: 44px; padding: 0 1rem; border-radius: 99px; border: 0; background: var(--ink); color: var(--paper); font: 600 1rem var(--sans); }
+  .pause:focus-visible, .steht .pause { opacity: 1; }
+  @media (max-aspect-ratio: 1/1), (max-width: 767px) {
+    .film { min-height: 600px; }
+    .buehne::before, .buehne::after { background:
+      linear-gradient(180deg, rgb(var(--g)) 30%, rgb(var(--g) / 80%) 37%, rgb(var(--g) / 0) 50%),
+      linear-gradient(0deg, rgb(var(--g)) 13%, rgb(var(--g) / 85%) 24%, rgb(var(--g) / 0) 36%); }
+    .text { top: 92px; translate: none; left: var(--gutter); right: var(--gutter); width: auto; gap: .8rem; justify-items: center; text-align: center; }
+    h1 { font-size: clamp(2rem, min(9.6vw, 5.6vh), 4rem); }
+    .lead { font-size: 1.08rem; max-width: 34ch; }
+    .regie { left: var(--gutter); width: auto; bottom: calc(5.2rem + env(safe-area-inset-bottom)); gap: 0; text-align: center; }
+    .titel li { font-size: 1.02rem; }
+    .buehne img { width: 100%; bottom: 20%; }
+  }
+  @media (max-width: 767px) { .text :global(.actions) { display: none; } }
+</style>
+<style is:global>
+  .kopf-nacht { --kopf: rgb(12 38 37 / 62%); --kopf-ink: var(--paper); --zeichen: var(--paper); }
+</style>

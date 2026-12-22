@@ -27,5 +27,8 @@ export default defineConfig({
   base: base || '/',
   trailingSlash: 'always',
   devToolbar: { enabled: false },
+  security: {
+    csp: { directives: ["default-src 'self'", "img-src 'self' data: blob:", "font-src 'self' data:", "connect-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'"] },
+  },
   integrations: [unterordner],
 });

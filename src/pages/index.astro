@@ -1,13 +1,12 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Geschichte from '../components/Geschichte.astro';
+import Film from '../components/Film.astro';
 import BranchenListe from '../components/BranchenListe.astro';
 import Fragen from '../components/Fragen.astro';
 import { faq } from '../data/fragen-antworten';
-import Schluss from '../components/Schluss.astro';
 ---
 <Layout title="Prozessmentor" seitentitel="Prozessmentor · Kundenwege vereinfachen für kleine Betriebe" daten={[{ '@type': 'FAQPage', mainEntity: faq.map(([name, text]) => ({ '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text } })) }]} description="Machen Sie es Ihren Kunden leicht, wiederzukommen. Persönliche Begleitung für kleine Betriebe, von der Analyse bis zur Umsetzung.">
-  <Geschichte />
+  <Film />
   <section class="section">
     <div class="wrap">
       <h2>Und wie ist es <em>bei Ihnen?</em></h2>
@@ -15,6 +14,8 @@ import Schluss from '../components/Schluss.astro';
     </div>
   </section>
   <Fragen />
-  <Schluss />
 </Layout>
-<style>.section { padding-bottom: 0; } h2 { margin-bottom: 2.5rem; }</style>
+<style>
+  .section { padding-block: clamp(3rem, 6vw, 5rem); }
+  h2 { margin-bottom: 1.75rem; }
+</style>
