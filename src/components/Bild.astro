@@ -1,4 +1,5 @@
 ---
+import { existsSync } from 'node:fs';
 /** Erklärbilder der Website. Eine Formensprache: Fläche, runde Ecken, Bernstein zeigt immer auf das Wesentliche. */
 interface Props { name: string; alt?: string }
 const { name, alt } = Astro.props;
@@ -36,7 +37,14 @@ const bilder: Record<string, string> = {
   'schritt-3': tag + `<path d="M24 160h84M212 160h84" stroke="${P}" stroke-width="34"/><rect x="118" y="143" width="84" height="34" rx="4" fill="none" stroke="${P}" stroke-width="4" stroke-dasharray="8 7"/><g class="setzt"><rect x="116" y="70" width="88" height="34" rx="5" fill="${L}"/><path d="M160 112v18m-9-9l9 9 9-9" fill="none" stroke="${I}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>`,
   'gespraech': tag + person(92, 206, P, 1.6) + person(228, 206, I, 1.6) + `<path d="M118 34h84a14 14 0 0 1 14 14v26a14 14 0 0 1-14 14h-30l-12 13-12-13h-30a14 14 0 0 1-14-14V48a14 14 0 0 1 14-14z" fill="${W}"/><path d="M122 61h46" stroke="${P}" stroke-width="8" stroke-linecap="round" stroke-dasharray="1 15"/><circle cx="190" cy="61" r="9" fill="#f0a93a"/>`,
 };
+/** Liegt ein gerendertes Bild in public/bilder, hat es Vorrang vor der Zeichnung. */
+const foto = existsSync(`public/bilder/${name}.webp`);
 if (!bilder[name]) throw new Error(`Bild fehlt: ${name}`);
 ---
-<svg viewBox="0 0 320 240" role={alt ? 'img' : undefined} aria-label={alt} aria-hidden={alt ? undefined : 'true'} set:html={bilder[name]} />
-<style>svg { display: block; width: 100%; height: auto; }</style>
+{foto
+  ? <img src={`/bilder/${name}.webp`} alt={alt ?? ''} width="1200" height="900" loading="lazy" decoding="async" />
+  : <svg viewBox="0 0 320 240" role={alt ? 'img' : undefined} aria-label={alt} aria-hidden={alt ? undefined : 'true'} set:html={bilder[name]} />}
+<style>
+  svg, img { display: block; width: 100%; height: auto; }
+  img { border-radius: 18px; }
+</style>

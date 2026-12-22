@@ -66,12 +66,12 @@ const berichtEndpunkt = site.berichtEndpunkt.trim();
 
   <section data-ergebnis hidden>
     <h2 tabindex="-1">Ihr Ergebnis <em>im Überblick</em></h2>
-    <p class="intro">Die Einschätzung beruht auf Ihren Antworten und dient als Orientierung für Ihren Betrieb.</p>
+    <p class="intro">Eine Orientierung auf Basis Ihrer Antworten.</p>
     <dl class="ergebnisliste">
       {bereiche.map((bereich) => (
         <div>
           <dt>{bereich}</dt>
-          <dd><span data-status></span><span data-punkte class="punkte"></span></dd>
+          <dd><span class="balken" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span data-status></span><span data-punkte class="sr"></span></dd>
         </div>
       ))}
     </dl>
@@ -83,9 +83,9 @@ const berichtEndpunkt = site.berichtEndpunkt.trim();
       <a href="/erstgespraech/" class="btn btn-main">Kostenloses Erstgespräch buchen</a>
     </div>
 
-    <section class="bericht" aria-labelledby="check-bericht-titel">
+    <section class="bericht" aria-labelledby="check-bericht-titel" hidden={!berichtEndpunkt}>
       <h3 id="check-bericht-titel">Detailbericht per E-Mail</h3>
-      <p>Der freiwillige Bericht enthält für jeden Bereich eine Empfehlung mit Begründung und einem Prüfpunkt für die Umsetzung.</p>
+      <p>Freiwillig: je Bereich eine Empfehlung und ein Prüfpunkt.</p>
       <p data-versand-aus>Der Versand des Detailberichts ist noch nicht eingerichtet.</p>
       <form data-bericht hidden novalidate>
         <label for="check-email">Ihre E-Mail-Adresse</label>
@@ -128,7 +128,7 @@ const berichtEndpunkt = site.berichtEndpunkt.trim();
       const radios = [...this.querySelectorAll<HTMLInputElement>('input[type=radio]')];
       const bereichsstand = [...this.querySelectorAll<HTMLElement>('[data-bereichstand]')];
       const status = [...this.querySelectorAll<HTMLElement>('[data-status]')];
-      const punkte = [...this.querySelectorAll<HTMLElement>('[data-punkte]')];
+      const punkte = [...this.querySelectorAll<HTMLElement>('dd [data-punkte]')];
       const bericht = element<HTMLFormElement>('[data-bericht]');
       const versandAus = element('[data-versand-aus]');
       const email = element<HTMLInputElement>('#check-email');
@@ -211,6 +211,7 @@ const berichtEndpunkt = site.berichtEndpunkt.trim();
         if (!ergebnis) return;
         ergebnis.bereiche.forEach((bereich, position) => {
           status[position].textContent = bereich.status;
+          status[position].closest('div')!.dataset.punkte = String(bereich.punkte);
           punkte[position].textContent = `${bereich.punkte} von 4 Punkten`;
         });
         element('[data-empfehlung]').textContent = ergebnis.ersterSchritt;
@@ -460,8 +461,13 @@ const berichtEndpunkt = site.berichtEndpunkt.trim();
     padding-block: .65rem;
     border-bottom: 1px solid var(--line);
   }
+  .bericht[hidden] { display: none; }
+  .balken { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; flex: 1 1 100%; }
+  .balken i { height: 16px; border-radius: 5px; background: var(--line); }
+  [data-punkte='1'] i:nth-child(-n + 1), [data-punkte='2'] i:nth-child(-n + 2), [data-punkte='3'] i:nth-child(-n + 3), [data-punkte='4'] i { background: var(--petrol); }
+  [data-punkte='0'] i:first-child, [data-punkte='1'] i:first-child { background: #f0a93a; }
   .ergebnisliste dt { font-weight: 650; }
-  .ergebnisliste dd { display: flex; flex-wrap: wrap; gap: .15rem .65rem; min-width: 0; }
+  .ergebnisliste dd { flex: 0 1 20rem; display: flex; flex-wrap: wrap; gap: .15rem .65rem; min-width: 0; }
   [data-status] {
     color: var(--petrol-dark);
     font-weight: 600;
