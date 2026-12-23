@@ -34,6 +34,8 @@ export interface Bahn {
   setPointer(x: number, y: number): void;
   resize(): void;
   setActive(on: boolean): void;
+  /** Übersetzt alle Materialien und zeichnet jede Szene einmal, damit der Film nicht hängt. */
+  vorbereiten(): Promise<void>;
   dispose(): void;
 }
 
@@ -360,6 +362,23 @@ export function createBahn(
     }
   };
 
+  const vorbereiten = async (): Promise<void> => {
+    renderer.setRenderTarget(composerRt);
+    const fertig = renderer.compileAsync(scene, kameraRig.camera);
+    renderer.setRenderTarget(null);
+    await fertig;
+    const vorher = fortschritt;
+    for (const p of [0.1, 0.25, 0.3, 0.35, 0.5, 0.62, 0.66, 0.68, 0.72, 0.74, 0.78, 0.85, 0.92, 1]) {
+      if (entsorgt) return;
+      fortschritt = p;
+      zeichneEinmal();
+      // Zwischen den Bildern Luft lassen, damit die Seite bedienbar bleibt
+      await new Promise((weiter) => setTimeout(weiter));
+    }
+    fortschritt = vorher;
+    zeichneEinmal();
+  };
+
   const dispose = (): void => {
     if (entsorgt) return;
     entsorgt = true;
@@ -386,6 +405,7 @@ export function createBahn(
     setPointer,
     resize,
     setActive,
+    vorbereiten,
     dispose,
   };
 }

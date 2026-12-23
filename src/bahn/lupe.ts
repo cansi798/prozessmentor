@@ -159,14 +159,20 @@ export function erstelleLupe(mat: BahnMaterialien): LupeRig {
   const tmpPos = new Vector3();
   const tmpZiel = new Vector3();
 
+  // Das Licht bleibt immer in der Szene (Stärke 0). Käme es erst mit der Lupe dazu,
+  // müssten alle Materialien mitten im Film neu übersetzt werden.
+  const zeigeLupe = (an: boolean): void => {
+    for (const teil of koerper.children) if (teil !== spot && teil !== spotZiel) teil.visible = an;
+  };
+
   const aktualisiere = (p: number, zeit: number, mobil: boolean): void => {
     const sichtbar = smoothstep(0.39, 0.435, p) * (1 - smoothstep(0.595, 0.635, p));
     if (sichtbar <= 0.002) {
-      gruppe.visible = false;
+      zeigeLupe(false);
       spot.intensity = 0;
       return;
     }
-    gruppe.visible = true;
+    zeigeLupe(true);
 
     // Fahrt entlang der linken oberen Bahn bis an die Lücke (p 0.41..0.53), dann ruhiges Halten (0.53..0.60)
     const fahrtT = easeInOutCubic(smoothstep(0.41, 0.535, p));
