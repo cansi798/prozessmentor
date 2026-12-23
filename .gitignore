@@ -7,3 +7,4 @@ dist/
 # intern
 docs/
 src/pages/bahn-test.astro
+.claude/

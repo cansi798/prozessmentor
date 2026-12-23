@@ -18,7 +18,7 @@ const b = liste[0];
     <span class="kugel" aria-hidden="true"></span>
   </div>
   <div class="tafel">
-    <p class="satz" aria-live="polite">{b.vorher}</p>
+    <p class="satz" aria-live="polite" tabindex="-1">{b.vorher}</p>
     <div class="griff">
       <button class="btn schliessen" type="button">Lücke schließen</button>
       <a class="btn btn-main danach" href="/erstgespraech/">Kostenloses Erstgespräch buchen</a>
@@ -45,9 +45,18 @@ const b = liste[0];
       el.classList.add('ganz');
       satz.replaceChildren(Object.assign(document.createElement('strong'), { textContent: `${b.schritt}. ` }), b.nachher);
       offen.alt = b.bildZu;
-      nochmal.focus({ preventScroll: true });
+      // Erst das Ergebnis, dann mit Tab weiter zur Buchung
+      satz.focus({ preventScroll: true });
+      satz.parentElement!.scrollIntoView({ block: 'nearest' });
     });
     nochmal.addEventListener('click', () => { oeffne(); knopf.focus({ preventScroll: true }); });
+    const wahl = el.querySelector<HTMLElement>('.wahl');
+    if (wahl) {
+      const rand = () => wahl.classList.toggle('mehr', wahl.scrollLeft + wahl.clientWidth < wahl.scrollWidth - 8);
+      wahl.addEventListener('scroll', rand, { passive: true });
+      new ResizeObserver(rand).observe(wahl);
+      wahl.addEventListener('focusin', (e) => (e.target as Element).scrollIntoView({ block: 'nearest', inline: 'center' }));
+    }
     links.forEach((a) => a.addEventListener('click', (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
@@ -64,33 +73,45 @@ const b = liste[0];
 </script>
 
 <style>
-  @property --x { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
+  @property --x { syntax: '<number>'; inherits: true; initial-value: 0; }
   .luecke { display: grid; gap: 1.25rem; }
   .wahl { display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); }
-  .wahl a { flex: none; min-height: 46px; display: inline-flex; align-items: center; padding: 0 1.15rem; border-radius: 99px; border: 1.5px solid var(--line); color: var(--ink); text-decoration: none; font-weight: 600; transition: background-color .2s, color .2s; }
-  .wahl a:hover { border-color: var(--ink); }
+  .wahl { padding-block: 6px; scroll-padding-inline: var(--gutter); }
+  .wahl.mehr { mask-image: linear-gradient(90deg, #000 calc(100% - 4.5rem), transparent); }
+  .satz:focus { outline: none; }
+  .griff { scroll-margin-bottom: 1rem; }
+  .tafel { scroll-margin-block: 5rem 1rem; }
+  .wahl a { flex: none; min-height: 46px; display: inline-flex; align-items: center; padding: 0 1.15rem; border-radius: 99px; border: 1.5px solid var(--line); color: var(--ink); text-decoration: none; font-weight: 600; transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 120ms cubic-bezier(.215, .61, .355, 1); }
+  .wahl a:active { transform: scale(.97); }
   .wahl a[aria-current] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-  .buehne { --x: 0%; position: relative; overflow: hidden; border-radius: 28px; aspect-ratio: 3 / 2; background: var(--paper-2); transition: --x 0s; }
-  .ganz .buehne { --x: 100%; transition: --x 1.5s cubic-bezier(.45, .05, .3, 1); }
-  .buehne img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .3s; }
-  .zu { clip-path: inset(0 calc(100% - var(--x)) 0 0); }
+  .buehne { --x: 0; container-type: inline-size; position: relative; overflow: hidden; border-radius: 28px; aspect-ratio: 3 / 2; background: var(--paper-2); transition: --x 0s; }
+  .ganz .buehne { --x: 1; transition: --x 1.5s cubic-bezier(.45, .05, .3, 1); }
+  .buehne img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity 220ms ease-out; }
+  .zu { clip-path: inset(0 calc((1 - var(--x)) * 100%) 0 0); }
   .wechsel img { opacity: .15; }
-  .kugel { position: absolute; left: var(--x); top: 42%; width: 58px; height: 58px; margin: -29px; border-radius: 50%; opacity: 0; background: radial-gradient(circle at 34% 28%, #fff6dd, #ffc46b 34%, #d98a1c 78%); box-shadow: 0 0 60px 26px rgb(255 196 107 / 55%); }
+  /* Kugel bewegt sich rein über GPU-transform (kein layout-auslösendes left) */
+  .kugel { position: absolute; left: 0; top: 42%; width: 58px; height: 58px; margin: -29px; border-radius: 50%; opacity: 0; transform: translate3d(calc(var(--x) * 100cqi), 0, 0); will-change: transform, opacity; background: radial-gradient(circle at 34% 28%, #fff6dd, #ffc46b 34%, #d98a1c 78%); box-shadow: 0 0 60px 26px rgb(255 196 107 / 55%); }
   .ganz .kugel { animation: roll 1.5s both; }
   @keyframes roll { 0% { opacity: 0; } 8%, 88% { opacity: 1; } 100% { opacity: 0; } }
   .tafel { display: grid; gap: 1rem; }
   .satz { font: 600 clamp(1.35rem, 1rem + 1.4vw, 2.1rem)/1.22 var(--display); max-width: 30ch; text-wrap: balance; min-height: 3.7em; }
   .satz :global(strong) { color: var(--gold); font-weight: inherit; }
   .griff { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; align-content: start; }
-  .schliessen { display: none; background: var(--ink); color: var(--paper); }
+  .schliessen { display: none; background: var(--ink); color: var(--paper); transition: background-color 160ms ease, transform 120ms cubic-bezier(.215, .61, .355, 1); }
+  .schliessen:active, .nochmal:active, .griff .btn-main:active { transform: scale(.97); }
   .schliessen::before { content: ''; width: .85em; height: .85em; border-radius: 50%; margin-right: .7em; background: var(--gold); box-shadow: 0 0 0 0 var(--gold); animation: ruf 1.8s infinite; }
   @keyframes ruf { to { box-shadow: 0 0 0 .8em transparent; } }
-  .nochmal { display: none; min-height: 44px; border: 0; background: none; color: inherit; font: 500 1rem var(--sans); text-decoration: underline; text-underline-offset: .3em; cursor: pointer; }
+  .nochmal { display: none; min-height: 44px; border: 0; background: none; color: inherit; font: 500 1rem var(--sans); text-decoration: underline; text-underline-offset: .3em; cursor: pointer; transition: opacity 150ms ease, transform 120ms cubic-bezier(.215, .61, .355, 1); }
   .spielbar .schliessen { display: inline-flex; }
   .spielbar .danach, .ganz .schliessen { display: none; }
-  .ganz .btn-main.danach { display: inline-flex; animation: da .5s 1.1s both; }
-  .ganz .nochmal { display: inline-block; animation: da .5s 1.1s both; }
-  @keyframes da { from { opacity: 0; translate: 0 10px; } }
+  .ganz .btn-main.danach { display: inline-flex; animation: da 240ms 1.1s cubic-bezier(.215, .61, .355, 1) both; }
+  .ganz .nochmal { display: inline-block; animation: da 240ms 1.1s cubic-bezier(.215, .61, .355, 1) both; }
+  @keyframes da { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+  @media (hover: hover) and (pointer: fine) {
+    .wahl a:hover { border-color: var(--ink); }
+    .schliessen:hover { transform: translateY(-1px); }
+    .nochmal:hover { opacity: .8; }
+  }
   @media (min-width: 900px) {
     .luecke { position: relative; }
     .buehne { aspect-ratio: auto; height: min(64vh, 42rem); }
@@ -100,5 +121,9 @@ const b = liste[0];
     .griff { justify-content: end; }
   }
   @media (max-width: 767px) { .satz { min-height: 3.9em; } .buehne { aspect-ratio: 6 / 5; margin-inline: calc(-1 * var(--gutter)); border-radius: 0; } .kugel { scale: .7; } .griff .btn { width: 100%; } }
-  @media (prefers-reduced-motion: reduce) { .ganz .buehne { transition: none; } .kugel { display: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .ganz .buehne, .buehne img, .wahl a, .schliessen, .nochmal { transition: none; }
+    .kugel { display: none; }
+    .schliessen::before, .ganz .btn-main.danach, .ganz .nochmal { animation: none; }
+  }
 </style>

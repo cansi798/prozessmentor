@@ -23,6 +23,7 @@ import {
   FARBEN,
   invertiereAcesFuerZielSrgb,
   lerp,
+  naechsterTakt,
   smoothstep,
 } from './mathe';
 import { erstelleMaterialien } from './materialien';
@@ -43,12 +44,13 @@ const TONE_MAPPING_EXPOSURE = 1.06;
 
 /**
  * Erzeugt die 3D-Hero-Skulptur „Die goldene Kugel“ (Anamorphose-Kugelbahn).
+ * Asynchron in kurzen Häppchen, damit der Hauptthread bedienbar bleibt.
  * Reine Funktion von p in [0, 1]; wirft einen Error, wenn WebGL nicht verfügbar ist.
  */
-export function createBahn(
+export async function createBahn(
   canvas: HTMLCanvasElement,
   opts: { reducedMotion: boolean; onReady?: () => void },
-): Bahn {
+): Promise<Bahn> {
   const reducedMotion = Boolean(opts.reducedMotion);
 
   let renderer: WebGLRenderer;
@@ -77,6 +79,8 @@ export function createBahn(
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   renderer.info.autoReset = false;
+  // Keine synchronen Shader-Log-Abfragen im Betrieb (spart Treiber-Stalls beim Linken)
+  renderer.debug.checkShaderErrors = false;
 
   const hintergrundDirekt = new Color(FARBEN.nachtPetrolHex);
   const hintergrundComposer = invertiereAcesFuerZielSrgb(
@@ -90,10 +94,17 @@ export function createBahn(
   const kerne = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency ?? 8 : 8;
   const geraetSchwach = maxTexGroesse < 4096 || kerne <= 4;
 
+  const startRect = canvas.getBoundingClientRect();
+  const startBreite = Math.max(1, Math.round(startRect.width || canvas.clientWidth || window.innerWidth || 1));
+  const startHoehe = Math.max(1, Math.round(startRect.height || canvas.clientHeight || window.innerHeight || 1));
+  const schmalStart = startBreite < 768 || startBreite <= startHoehe;
+
+  await naechsterTakt();
+
   const scene = new Scene();
   scene.background = hintergrundDirekt;
 
-  const materialien = erstelleMaterialien(renderer);
+  const materialien = await erstelleMaterialien();
   scene.environment = materialien.envMap;
   scene.environmentIntensity = 0.85;
 
@@ -105,7 +116,8 @@ export function createBahn(
   const streifLicht = new DirectionalLight('#ffdfa6', 1.85);
   streifLicht.position.set(7.2, 9.2, 6.4);
   streifLicht.castShadow = true;
-  streifLicht.shadow.mapSize.set(1024, 1024);
+  const schattenGroesse = schmalStart || geraetSchwach ? 512 : 1024;
+  streifLicht.shadow.mapSize.set(schattenGroesse, schattenGroesse);
   streifLicht.shadow.camera.near = 2.0;
   streifLicht.shadow.camera.far = 26.0;
   const schattenUmfang = 6.8;
@@ -128,16 +140,21 @@ export function createBahn(
   scene.add(frontLicht);
 
   const kameraRig = erstelleKameraRig();
+  await naechsterTakt();
   const skulptur = erstelleSkulptur(materialien);
+  await naechsterTakt();
   const stuecke = erstelleReparaturStuecke(materialien);
+  await naechsterTakt();
   const lupe = erstelleLupe(materialien);
   const kugeln = erstelleKugeln(materialien);
+  await naechsterTakt();
 
   scene.add(skulptur.gruppe, stuecke.gruppe, lupe.gruppe, kugeln.gruppe);
 
   let composer: EffectComposer | null = null;
   let composerRt: WebGLRenderTarget | null = null;
   let bloomPass: UnrealBloomPass | null = null;
+  let outputPass: OutputPass | null = null;
   let nutzeComposer = false;
   let istMobil = false;
 
@@ -149,6 +166,10 @@ export function createBahn(
     if (bloomPass) {
       bloomPass.dispose();
       bloomPass = null;
+    }
+    if (outputPass) {
+      outputPass.dispose();
+      outputPass = null;
     }
     if (composerRt) {
       composerRt.dispose();
@@ -181,7 +202,7 @@ export function createBahn(
         0.34,
         1.48,
       );
-      const outputPass = new OutputPass();
+      outputPass = new OutputPass();
 
       composer.addPass(renderPass);
       composer.addPass(bloomPass);
@@ -211,6 +232,7 @@ export function createBahn(
   let rafId = 0;
   let schmutzig = true;
   let letzteZeitMs = performance.now();
+  let letzteZeichnungMs = 0;
   let laufZeitSek = 0;
   let bereitGemeldet = false;
 
@@ -300,12 +322,17 @@ export function createBahn(
     const pointerBewegt = Math.abs(aktPointerX - prevX) + Math.abs(aktPointerY - prevY) > 1e-4;
 
     if (!reducedMotion || schmutzig || pointerBewegt) {
+      // Am Handy höchstens 60 Bilder/s, auch auf 120-Hz-Displays
+      if (istMobil && !reducedMotion && jetzt - letzteZeichnungMs < 15) {
+        return;
+      }
+      letzteZeichnungMs = jetzt;
       zeichneEinmal();
     }
   };
 
-  const resize = (): void => {
-    if (entsorgt) return;
+  /** Passt Canvas, DPR und Composer an, ohne synchron zu rendern. */
+  const passeGroesseAn = (): void => {
     const rect = canvas.getBoundingClientRect();
     const breite = Math.max(1, Math.round(rect.width || canvas.clientWidth || window.innerWidth || 1));
     const hoehe = Math.max(1, Math.round(rect.height || canvas.clientHeight || window.innerHeight || 1));
@@ -313,14 +340,18 @@ export function createBahn(
     ansichtHoehe = hoehe;
 
     const schmal = breite < 768 || breite <= hoehe;
-    const maxDpr = schmal ? 1.75 : 2.0;
+    const maxDpr = schmal ? 1.5 : 2.0;
     const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
 
     renderer.setPixelRatio(dpr);
     renderer.setSize(breite, hoehe, false);
     richteComposerEin(breite, hoehe, dpr);
-
     schmutzig = true;
+  };
+
+  const resize = (): void => {
+    if (entsorgt) return;
+    passeGroesseAn();
     zeichneEinmal();
   };
 
@@ -363,18 +394,120 @@ export function createBahn(
   };
 
   const vorbereiten = async (): Promise<void> => {
-    renderer.setRenderTarget(composerRt);
-    const fertig = renderer.compileAsync(scene, kameraRig.camera);
-    renderer.setRenderTarget(null);
-    await fertig;
+    if (entsorgt) return;
+
+    // Alle Render-Objekte sammeln (Lichter bleiben unberührt sichtbar -> keine Doppel-Übersetzung!)
+    const renderObjekte: Array<import('three').Object3D> = [];
+    const gesehen = new Set<unknown>();
+    const vertreter: Array<import('three').Object3D> = [];
+    scene.traverse((obj) => {
+      const m = (obj as { material?: unknown }).material;
+      if (!m) return;
+      renderObjekte.push(obj);
+      if (!gesehen.has(m)) {
+        gesehen.add(m);
+        vertreter.push(obj);
+      }
+    });
+
     const vorher = fortschritt;
-    for (const p of [0.1, 0.25, 0.3, 0.35, 0.5, 0.62, 0.66, 0.68, 0.72, 0.74, 0.78, 0.85, 0.92, 1]) {
-      if (entsorgt) return;
-      fortschritt = p;
-      zeichneEinmal();
-      // Zwischen den Bildern Luft lassen, damit die Seite bedienbar bleibt
-      await new Promise((weiter) => setTimeout(weiter));
+    fortschritt = 0.1;
+    aktualisiereLichtStimmung(fortschritt);
+    skulptur.aktualisiere(fortschritt, laufZeitSek, istMobil);
+    stuecke.aktualisiere(fortschritt, istMobil);
+    lupe.aktualisiere(fortschritt, laufZeitSek, istMobil);
+    kugeln.aktualisiere(fortschritt, laufZeitSek, reducedMotion, istMobil);
+    kameraRig.aktualisiere(fortschritt, aktPointerX, aktPointerY, ansichtBreite, ansichtHoehe);
+
+    // Alle Gruppen kurz sichtbar, aber einzelne Meshes aus -> je Material einzeln kompilieren & Uniforms binden
+    const gruppenSicht = [skulptur.gruppe, stuecke.gruppe, lupe.gruppe, kugeln.gruppe].map((g) => {
+      const alt = g.visible;
+      g.visible = true;
+      return [g, alt] as const;
+    });
+    const objektZustand = renderObjekte.map((o) => {
+      const altVis = o.visible;
+      const altCull = o.frustumCulled;
+      o.visible = false;
+      return { o, altVis, altCull };
+    });
+
+    // Elternketten eines Vertreters sichtbar schalten, ohne Lichter anzufassen
+    const zeigeKette = (o: import('three').Object3D): Array<[import('three').Object3D, boolean]> => {
+      const geaendert: Array<[import('three').Object3D, boolean]> = [];
+      let cur: import('three').Object3D | null = o.parent;
+      while (cur && cur !== scene) {
+        if (!cur.visible) {
+          geaendert.push([cur, false]);
+          cur.visible = true;
+        }
+        cur = cur.parent;
+      }
+      return geaendert;
+    };
+
+    try {
+      for (const o of vertreter) {
+        if (entsorgt) return;
+        const kette = zeigeKette(o);
+        o.visible = true;
+        o.frustumCulled = false;
+
+        renderer.setRenderTarget(composerRt);
+        const fertig = renderer.compileAsync(o, kameraRig.camera, scene);
+        renderer.setRenderTarget(null);
+        await fertig;
+        if (entsorgt) return;
+        await naechsterTakt();
+
+        // Einzeln im 16×16-Viewport zeichnen: bindet Uniforms & Texturen für genau dieses Material
+        renderer.setRenderTarget(composerRt);
+        renderer.setViewport(0, 0, 16, 16);
+        renderer.render(scene, kameraRig.camera);
+        renderer.setRenderTarget(null);
+
+        o.visible = false;
+        for (const [el, alt] of kette) el.visible = alt;
+        await naechsterTakt();
+      }
+    } finally {
+      for (const { o, altVis, altCull } of objektZustand) {
+        o.visible = altVis;
+        o.frustumCulled = altCull;
+      }
+      for (const [g, alt] of gruppenSicht) g.visible = alt;
     }
+
+    // 2. Schlüsselszenen im 64×64-Viewport vorab zeichnen; am Desktop zusätzlich p = 0.25
+    // (Übergang in Szene 2) einmal über den Composer, damit ab dem 1. Bild alles unter 70 ms bleibt
+    const zeigeWarm = (p: number): void => {
+      fortschritt = p;
+      if (nutzeComposer && p === 0.25) {
+        zeichneEinmal();
+        return;
+      }
+      aktualisiereLichtStimmung(p);
+      skulptur.aktualisiere(p, laufZeitSek, istMobil);
+      stuecke.aktualisiere(p, istMobil);
+      lupe.aktualisiere(p, laufZeitSek, istMobil);
+      kugeln.aktualisiere(p, laufZeitSek, reducedMotion, istMobil);
+      kameraRig.aktualisiere(p, aktPointerX, aktPointerY, ansichtBreite, ansichtHoehe);
+      renderer.setRenderTarget(composerRt);
+      renderer.setViewport(0, 0, 64, 64);
+      renderer.render(scene, kameraRig.camera);
+    };
+
+    for (const p of [0.1, 0.25, 0.32, 0.4, 0.5, 0.66, 0.72, 0.78, 0.85]) {
+      if (entsorgt) return;
+      zeigeWarm(p);
+      await naechsterTakt();
+    }
+
+    renderer.setRenderTarget(null);
+    renderer.setViewport(0, 0, ansichtBreite, ansichtHoehe);
+    if (entsorgt) return;
+
+    // 3. Ausgangsbild in voller Auflösung zeichnen
     fortschritt = vorher;
     zeichneEinmal();
   };
@@ -398,7 +531,9 @@ export function createBahn(
     delete telemetrieCanvas.__bahnModus;
   };
 
-  resize();
+  // Nur Größe & Composer einrichten – kein synchrones Zeichnen vor vorbereiten()
+  passeGroesseAn();
+  await naechsterTakt();
 
   return {
     setProgress,

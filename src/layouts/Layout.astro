@@ -5,8 +5,8 @@ import '../styles/global.css';
 import Logo from '../components/Logo.astro';
 import { site } from '../data/site';
 import { adresse } from '../data/adresse';
-interface Props { title: string; seitentitel?: string; description: string; noindex?: boolean; pfad?: [string, string][]; daten?: Record<string, unknown>[] }
-const { title, seitentitel, description, noindex = false, pfad = [], daten = [] } = Astro.props;
+interface Props { title: string; seitentitel?: string; description: string; noindex?: boolean; pfad?: [string, string][]; daten?: Record<string, unknown>[]; datum?: [string, string] }
+const { title, seitentitel, description, noindex = false, pfad = [], daten = [], datum } = Astro.props;
 const kopfTitel = seitentitel ?? `${title} · ${site.name}`;
 const start = adresse('/', Astro.site);
 const kanonisch = new URL(Astro.url.pathname, Astro.site).href;
@@ -24,7 +24,11 @@ const nav = [
   ['/ueber-mich/', 'Über mich'],
   ['/wissen/', 'Wissen & Impulse'],
 ] as const;
-const hier = Astro.url.pathname;
+/** Pfad ohne Unterordner, damit er zu den Menüzielen passt */
+const hier = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '');
+const bucht = hier.startsWith('/erstgespraech/');
+/** Im Fragebogen läge die Leiste über „Weiter“, auf der Buchungsseite führte sie im Kreis */
+const daumen = !bucht && !hier.startsWith('/prozess-check/');
 ---
 <!doctype html>
 <html lang="de">
@@ -39,13 +43,20 @@ const hier = Astro.url.pathname;
     <meta name="theme-color" content="#0c2625" />
     {(noindex || !site.indexieren) && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={kanonisch} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={datum ? 'article' : 'website'} />
     <meta property="og:url" content={kanonisch} />
     <meta property="og:site_name" content={site.name} />
     <meta property="og:image" content={adresse('/teilen.jpg', Astro.site)} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={kopfTitel} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={adresse('/teilen.jpg', Astro.site)} />
+    <meta name="author" content={site.name} />
+    {datum && <meta property="article:published_time" content={datum[0]} />}
+    {datum && <meta property="article:modified_time" content={datum[1]} />}
+    {!noindex && <link rel="alternate" type="text/markdown" href={`${kanonisch}index.md`} />}
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <script is:inline type="application/ld+json" set:html={ld} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -59,9 +70,9 @@ const hier = Astro.url.pathname;
         <button class="menue" type="button" aria-expanded="false" aria-controls="nav">Menü</button>
         <nav id="nav" aria-label="Hauptnavigation">
           {nav.map(([href, text]) => (
-            <a href={href} aria-current={hier.startsWith(href) ? 'page' : undefined}>{text}</a>
+            <a href={href} aria-current={hier === href ? 'page' : hier.startsWith(href) ? 'true' : undefined}>{text}</a>
           ))}
-          <a class="btn btn-main klein" href="/erstgespraech/">Kostenloses Erstgespräch buchen</a>
+          {!bucht && <a class="btn btn-main klein" href="/erstgespraech/">Kostenloses Erstgespräch buchen</a>}
         </nav>
       </div>
     </header>
@@ -73,10 +84,11 @@ const hier = Astro.url.pathname;
           <a href="/prozess-check/">Prozess-Check</a>
           <a href="/impressum/">Impressum</a>
           <a href="/datenschutz/">Datenschutz</a>
+          <button type="button" data-ruhe hidden>Bewegung anhalten</button>
         </nav>
       </div>
     </footer>
-    <div class="daumen"><a class="btn btn-main" href="/erstgespraech/">Kostenloses Erstgespräch buchen</a></div>
+    {daumen && <nav class="daumen" aria-label="Schnell buchen"><a class="btn btn-main" href="/erstgespraech/">Kostenloses Erstgespräch buchen</a></nav>}
     <script>
       const knopf = document.querySelector<HTMLButtonElement>('.menue')!;
       const nav = document.getElementById('nav')!;
@@ -90,8 +102,20 @@ const hier = Astro.url.pathname;
         if (e.key === 'Escape' && nav.classList.contains('auf')) { setze(false); knopf.focus(); }
       });
       // Steht die Buchung selbst im Bild, macht die Daumenleiste Platz
-      const ziel = document.querySelector('.schluss .btn-main');
-      if (ziel) new IntersectionObserver(([e]) => document.querySelector('.daumen')!.classList.toggle('weg', e.isIntersecting)).observe(ziel);
+      const daumen = document.querySelector('.daumen');
+      if (daumen) {
+        const imBild = new Set<Element>();
+        const wache = new IntersectionObserver((liste) => {
+          for (const e of liste) e.isIntersecting ? imBild.add(e.target) : imBild.delete(e.target);
+          daumen.classList.toggle('weg', imBild.size > 0);
+        });
+        document.querySelectorAll('main .btn-main').forEach((k) => wache.observe(k));
+      }
+      // Verlässt der Fokus die Kopfzeile, darf das Menü ihn nicht verdecken
+      const kopf = document.querySelector<HTMLElement>('.kopf')!;
+      kopf.addEventListener('focusout', (e) => {
+        if (e.relatedTarget instanceof Node && !kopf.contains(e.relatedTarget)) setze(false);
+      });
       document.addEventListener('click', (e) => {
         if (!(e.target as Element).closest('.kopf')) setze(false);
       });
@@ -128,6 +152,10 @@ const hier = Astro.url.pathname;
     .kopf nav a:not(.btn) { padding-block: .9rem; font-size: 1.2rem; border-bottom: 1px solid var(--line); }
     .klein { margin-top: 1.25rem; min-height: 52px; }
   }
+  @media (max-width: 1023px) and (scripting: none) {
+    .menue { display: none; } .kopf { position: static; height: auto; } .kopf .reihe { flex-wrap: wrap; border-radius: 26px; padding-bottom: 1rem; }
+    .kopf nav { display: flex; position: static; width: 100%; box-shadow: none; padding: 0; max-height: none; }
+  }
   @media (max-width: 767px) {
     .daumen { display: block; position: fixed; z-index: 15; inset: auto .75rem calc(.75rem + env(safe-area-inset-bottom)); padding: .35rem; border-radius: 999px; transition: translate .4s var(--ease); background: rgb(12 38 37 / 60%); backdrop-filter: saturate(170%) blur(18px); box-shadow: 0 10px 30px rgb(19 46 45 / 22%); }
     .daumen.weg { translate: 0 150%; visibility: hidden; }
@@ -139,6 +167,8 @@ const hier = Astro.url.pathname;
   .fuss { border-top: 1px solid var(--line); padding-block: 1.5rem; }
   .fuss p { font-weight: 600; }
   .fuss nav { display: flex; flex-wrap: wrap; gap: 0 1.75rem; }
-  .fuss nav a { color: inherit; min-height: 44px; display: inline-flex; align-items: center; }
+  .fuss nav button { padding: 0; border: 0; background: none; font: inherit; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+  .fuss nav button[hidden] { display: none; }
+  .fuss nav a, .fuss nav button:not([hidden]) { color: inherit; min-height: 44px; display: inline-flex; align-items: center; }
   @media (max-width: 767px) { .fuss .reihe { flex-direction: column; align-items: flex-start; gap: .5rem; } }
 </style>

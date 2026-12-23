@@ -8,8 +8,8 @@ import {
   ExtrudeGeometry,
   Float32BufferAttribute,
   Group,
-  InstancedMesh,
   LatheGeometry,
+  Matrix3,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
@@ -463,7 +463,7 @@ export function erstelleSkulptur(mat: BahnMaterialien): SkulpturRig {
   staebe2.receiveShadow = true;
   gruppe.add(lack2, staebe2);
 
-  // 3. Querstege der dauerhaften Bahn als einzelnes InstancedMesh
+  // 3. Querstege der dauerhaften Bahn als zusammengeführtes Mesh (1 Draw Call, kein eigener Instancing-Shader)
   const stegParameter: number[] = [];
   for (let s = 0.018; s <= LUECKE_START - 0.012; s += 0.0165) {
     stegParameter.push(s);
@@ -472,14 +472,22 @@ export function erstelleSkulptur(mat: BahnMaterialien): SkulpturRig {
     stegParameter.push(s);
   }
 
-  const stegGeo = baueQuerstegGeometrie();
-  entsorgen.push(stegGeo);
-  const querstege = new InstancedMesh(stegGeo, mat.messingDunkel, stegParameter.length);
-  querstege.castShadow = true;
-  querstege.receiveShadow = true;
+  const vorlageSteg = baueQuerstegGeometrie();
+  const srcPos = vorlageSteg.getAttribute('position');
+  const srcNorm = vorlageSteg.getAttribute('normal');
+  const srcUv = vorlageSteg.getAttribute('uv');
+  const srcIdx = vorlageSteg.getIndex()!;
+  const vAnz = srcPos.count;
+  const iAnz = srcIdx.count;
+  const gesPos = new Float32Array(stegParameter.length * vAnz * 3);
+  const gesNorm = new Float32Array(stegParameter.length * vAnz * 3);
+  const gesUv = new Float32Array(stegParameter.length * vAnz * 2);
+  const gesIdx = new Uint32Array(stegParameter.length * iAnz);
 
   const dummy = new Object3D();
   const basisMat = new Matrix4();
+  const normMat = new Matrix3();
+  const tmpV = new Vector3();
   for (let i = 0; i < stegParameter.length; i++) {
     const bp = sampleBahn(stegParameter[i]);
     dummy.position.copy(bp.pos).addScaledVector(bp.normalAchse, QUERSTEG_HOEHE * bp.skala);
@@ -487,9 +495,37 @@ export function erstelleSkulptur(mat: BahnMaterialien): SkulpturRig {
     dummy.quaternion.setFromRotationMatrix(basisMat);
     dummy.scale.setScalar(bp.skala);
     dummy.updateMatrix();
-    querstege.setMatrixAt(i, dummy.matrix);
+    normMat.getNormalMatrix(dummy.matrix);
+
+    const vOff = i * vAnz;
+    for (let v = 0; v < vAnz; v++) {
+      tmpV.fromBufferAttribute(srcPos, v).applyMatrix4(dummy.matrix);
+      gesPos[(vOff + v) * 3 + 0] = tmpV.x;
+      gesPos[(vOff + v) * 3 + 1] = tmpV.y;
+      gesPos[(vOff + v) * 3 + 2] = tmpV.z;
+      tmpV.fromBufferAttribute(srcNorm, v).applyMatrix3(normMat).normalize();
+      gesNorm[(vOff + v) * 3 + 0] = tmpV.x;
+      gesNorm[(vOff + v) * 3 + 1] = tmpV.y;
+      gesNorm[(vOff + v) * 3 + 2] = tmpV.z;
+      gesUv[(vOff + v) * 2 + 0] = srcUv.getX(v);
+      gesUv[(vOff + v) * 2 + 1] = srcUv.getY(v);
+    }
+    const iOff = i * iAnz;
+    for (let k = 0; k < iAnz; k++) {
+      gesIdx[iOff + k] = srcIdx.getX(k) + vOff;
+    }
   }
-  querstege.instanceMatrix.needsUpdate = true;
+  vorlageSteg.dispose();
+
+  const stegGeo = new BufferGeometry();
+  stegGeo.setAttribute('position', new Float32BufferAttribute(gesPos, 3));
+  stegGeo.setAttribute('normal', new Float32BufferAttribute(gesNorm, 3));
+  stegGeo.setAttribute('uv', new Float32BufferAttribute(gesUv, 2));
+  stegGeo.setIndex(Array.from(gesIdx));
+  entsorgen.push(stegGeo);
+  const querstege = new Mesh(stegGeo, mat.messingDunkel);
+  querstege.castShadow = true;
+  querstege.receiveShadow = true;
   gruppe.add(querstege);
 
   // 4. Dunkle Bruchkanten mit glühender Bernsteinkontur bei LUECKE_START & LUECKE_ENDE

@@ -6,6 +6,8 @@ export const GET: APIRoute = ({ site }) => new Response(`# Prozessmentor
 
 > Persönliche Begleitung für Inhaber kleiner Betriebe, die ihren Kunden das Wiederkommen erleichtern wollen. Von der Analyse bis zur Umsetzung.
 
+Jede Seite gibt es auch als reinen Text: an die Adresse \`index.md\` anhängen.
+
 ## Seiten
 
 ${seiten.map(([p, t]) => `- [${t}](${adresse(p, site)})`).join('\n')}

@@ -6,10 +6,8 @@ import {
   DynamicDrawUsage,
   Float32BufferAttribute,
   Group,
-  InstancedMesh,
   Mesh,
   MeshPhysicalMaterial,
-  Object3D,
   PointLight,
   Points,
   Quaternion,
@@ -235,11 +233,17 @@ export function erstelleKugeln(mat: BahnMaterialien): KugelnRig {
     });
   }
 
-  // 4. Goldene Kugelkette in Szene 5 (max. 5 Kettenkugeln + 1 Hauptkugel = 6, Abstand >= 3 Kugeldurchmesser!)
-  const ketteMesh = new InstancedMesh(kugelGeo, mat.kugelKette, KETTEN_ANZAHL);
-  ketteMesh.castShadow = true;
-  ketteMesh.visible = false;
-  gruppe.add(ketteMesh);
+  // 4. Goldene Kugelkette in Szene 5 (5 normale Meshes -> teilen Shader mit Hauptkugel, kein Instancing-Shader)
+  const ketteGruppe = new Group();
+  ketteGruppe.visible = false;
+  const ketteMeshes: Mesh[] = [];
+  for (let i = 0; i < KETTEN_ANZAHL; i++) {
+    const m = new Mesh(kugelGeo, mat.kugelKette);
+    m.castShadow = true;
+    ketteGruppe.add(m);
+    ketteMeshes.push(m);
+  }
+  gruppe.add(ketteGruppe);
 
   // 5. Feiner goldener Staub (1 Draw Call, deterministischer Seed)
   const rand = erstelleZufall(202612);
@@ -320,7 +324,6 @@ export function erstelleKugeln(mat: BahnMaterialien): KugelnRig {
 
   const heroPos = new Vector3();
   const tmpQuat = new Quaternion();
-  const tmpDummy = new Object3D();
 
   /**
    * Berechnet Position, Rotation, innere Glut & Fallschweif einer Kugel in Szene 2.
@@ -562,7 +565,7 @@ export function erstelleKugeln(mat: BahnMaterialien): KugelnRig {
 
       // C) Szene 5 Kugelkette im Rundlauf (max. 5 + 1 = 6 Kugeln, Abstand >= 3,3 Kugeldurchmesser!)
       if (p >= 0.805 && p <= 0.976) {
-        ketteMesh.visible = true;
+        ketteGruppe.visible = true;
         mat.kugelKetteUniforms.uKugelGlut.value = 0.76;
 
         const tRoll = inverseLerp(0.795, 0.928, p);
@@ -572,35 +575,28 @@ export function erstelleKugeln(mat: BahnMaterialien): KugelnRig {
         const abstandS = 0.195;
 
         for (let i = 0; i < KETTEN_ANZAHL; i++) {
-          // Kontinuierlicher Rundlauf über die gesamte Bahn (s in [0, 1] zyklisch)
+          const m = ketteMeshes[i];
           const rohS = sKopf - (i + 1) * abstandS;
           const sBall = ((rohS % 1.0) + 1.0) % 1.0;
 
-          // Sicherheitsabstand zur Hauptkugel wahren, damit sich keine Kugel überlagert
           const diffKopf = Math.min(Math.abs(sBall - sKopf), 1 - Math.abs(sBall - sKopf));
           if (gesamtAusblenden <= 0.005 || diffKopf < 0.12) {
-            tmpDummy.scale.setScalar(0.0001);
-            tmpDummy.position.set(0, -100, 0);
-            tmpDummy.updateMatrix();
-            ketteMesh.setMatrixAt(i, tmpDummy.matrix);
+            m.visible = false;
             continue;
           }
 
           const { punkt, mitte } = kugelPositionAufBahn(sBall, KUGEL_RADIUS_BAHN);
-          tmpDummy.position.copy(mitte);
+          m.visible = true;
+          m.position.copy(mitte);
           const weg = bogenlaengeBei(bogenTabelle, sBall);
-          tmpDummy.quaternion.setFromAxisAngle(punkt.breiteAchse, weg / KUGEL_RADIUS_BAHN);
+          m.quaternion.setFromAxisAngle(punkt.breiteAchse, weg / KUGEL_RADIUS_BAHN);
 
-          // Weiches Ein-/Ausblenden an den Enden des Rundlaufs
           const randWeich = smoothstep(0.02, 0.08, sBall) * (1 - smoothstep(0.92, 0.985, sBall));
           const skala = KUGEL_BAHN_SKALA * randWeich * gesamtAusblenden;
-          tmpDummy.scale.setScalar(Math.max(0.0001, skala));
-          tmpDummy.updateMatrix();
-          ketteMesh.setMatrixAt(i, tmpDummy.matrix);
+          m.scale.setScalar(Math.max(0.0001, skala));
         }
-        ketteMesh.instanceMatrix.needsUpdate = true;
       } else {
-        ketteMesh.visible = false;
+        ketteGruppe.visible = false;
       }
 
       // D) Feiner goldener Staub

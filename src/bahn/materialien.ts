@@ -1,21 +1,22 @@
 import {
   CanvasTexture,
   Color,
+  CubeReflectionMapping,
+  CubeTexture,
   DataTexture,
-  DoubleSide,
-  EquirectangularReflectionMapping,
-  FloatType,
+  DataUtils,
+  FrontSide,
+  HalfFloatType,
   LinearFilter,
+  LinearMipmapLinearFilter,
   MeshPhysicalMaterial,
-  PMREMGenerator,
+  MeshStandardMaterial,
   RepeatWrapping,
   RGBAFormat,
   SRGBColorSpace,
   Texture,
-  WebGLRenderer,
-  WebGLRenderTarget,
 } from 'three';
-import { erstelleZufall, FARBEN } from './mathe';
+import { erstelleZufall, FARBEN, naechsterTakt } from './mathe';
 
 export interface KugelMaterialUniforms {
   uKugelGlut: { value: number };
@@ -25,11 +26,11 @@ export interface BahnMaterialien {
   envMap: Texture;
   lack: MeshPhysicalMaterial;
   sockelLack: MeshPhysicalMaterial;
-  messing: MeshPhysicalMaterial;
-  messingDunkel: MeshPhysicalMaterial;
-  elfenbein: MeshPhysicalMaterial;
+  messing: MeshStandardMaterial;
+  messingDunkel: MeshStandardMaterial;
+  elfenbein: MeshStandardMaterial;
   stuetze: MeshPhysicalMaterial;
-  boden: MeshPhysicalMaterial;
+  boden: MeshStandardMaterial;
   kugelHero: MeshPhysicalMaterial;
   kugelHeroUniforms: KugelMaterialUniforms;
   kugelKette: MeshPhysicalMaterial;
@@ -66,102 +67,168 @@ function erstelleCanvas(breite: number, hoehe: number): [HTMLCanvasElement, Canv
  * - Weiche goldwarme Lichtstreifen für Messing-Rundstäbe
  * - Schmaler, präziser Petrol-Rim-Streifen für scharfe Lack-Glanzkanten
  */
-function erstelleStudioEnvMap(renderer: WebGLRenderer): {
-  renderTarget: WebGLRenderTarget;
+/**
+ * Analytische HDR-Studio-PMREM-Cubemap (HalfFloat, vorgefilterte Mip-Stufen 64..2).
+ * Spart PMREMGenerator-Shader-Übersetzung und GPU-Faltung komplett ein (~4 ms statt ~400–1000 ms).
+ */
+async function erstelleStudioEnvMap(): Promise<{
+  texture: CubeTexture;
   dispose: () => void;
-} {
-  const breite = 512;
-  const hoehe = 256;
-  const daten = new Float32Array(breite * hoehe * 4);
-
-  const gauss = (d: number, sigma: number): number => Math.exp(-(d * d) / (2 * sigma * sigma));
+}> {
   const winkelDiff = (a: number, b: number): number => {
     let d = a - b;
     while (d > Math.PI) d -= Math.PI * 2;
     while (d < -Math.PI) d += Math.PI * 2;
     return d;
   };
+  const gauss = (d: number, sigma: number): number => Math.exp(-(d * d) / (2 * sigma * sigma));
 
-  for (let y = 0; y < hoehe; y++) {
-    // v=0 oben (+PI/2), v=1 unten (-PI/2)
-    const v = (y + 0.5) / hoehe;
-    const theta = (0.5 - v) * Math.PI;
-    const cosTheta = Math.cos(theta);
+  const baueStufe = async (groesse: number, rauheit: number): Promise<DataTexture[]> => {
+    const blur = rauheit * rauheit * 0.92;
+    const blur2 = blur * blur;
 
-    for (let x = 0; x < breite; x++) {
-      const u = (x + 0.5) / breite;
-      const phi = (u - 0.5) * Math.PI * 2;
+    // Energieerhaltende Faltung jeder Gauß-Lichtquelle mit der Rauheitskeule
+    const sKey = Math.hypot(0.13, blur);
+    const eKey = (0.13 * 0.13) / (sKey * sKey);
+    const sKern = Math.hypot(0.055, blur);
+    const eKern = (0.055 * 0.055) / (sKern * sKern);
+    const invKey2 = -1 / (2 * sKey * sKey);
+    const invKern2 = -1 / (2 * sKern * sKern);
 
-      // Tiefdunkler, weicher Nachtpetrol-Studioraum ohne Horizontkante
-      const obenFaktor = 0.5 + 0.5 * Math.sin(theta);
-      let r = 0.005 + obenFaktor * 0.010;
-      let g = 0.016 + obenFaktor * 0.026;
-      let b = 0.016 + obenFaktor * 0.024;
+    const sBandP = Math.hypot(0.52, blur);
+    const sBandT = Math.hypot(0.24, blur);
+    const eBand = (0.52 * 0.24) / (sBandP * sBandT);
 
-      // 1. Kleiner, präziser Glanzpunkt (Uhrenwerbung-Key-Softbox oben links-vorn)
-      const dKeyPhi = winkelDiff(phi, 0.42) * Math.max(0.25, cosTheta);
-      const dKeyTheta = theta - 0.72;
-      const key = Math.exp(-(dKeyPhi * dKeyPhi + dKeyTheta * dKeyTheta) / (2 * 0.13 * 0.13));
-      const keyKern = Math.exp(-(dKeyPhi * dKeyPhi + dKeyTheta * dKeyTheta) / (2 * 0.055 * 0.055));
-      r += (key * 2.8 + keyKern * 7.5) * 1.0;
-      g += (key * 2.8 + keyKern * 7.5) * 0.92;
-      b += (key * 2.8 + keyKern * 7.5) * 0.78;
+    const sRimP = Math.hypot(0.16, blur);
+    const sRimT = Math.hypot(0.46, blur);
+    const eRim = (0.16 * 0.46) / (sRimP * sRimT);
 
-      // 2. Weiches, warmes Streiflicht-Band rechts (zieht seidige Messing-Glanzlinien)
-      const dBandPhi = winkelDiff(phi, 1.38);
-      const dBandTheta = theta - 0.28;
-      const warmBand = gauss(dBandPhi, 0.52) * gauss(dBandTheta, 0.24);
-      r += warmBand * 2.55;
-      g += warmBand * 1.88;
-      b += warmBand * 0.96;
+    const sSekP = Math.hypot(0.24, blur);
+    const sSekT = Math.hypot(0.20, blur);
+    const eSek = (0.24 * 0.20) / (sSekP * sSekT);
 
-      // 3. Schmaler, präziser Petrol-Rim-Streifen links-hinten (scharfe Glanzkanten ohne weißen Blitzfleck)
-      const dRimPhi = winkelDiff(phi, -1.85);
-      const dRimTheta = theta - 0.22;
-      const rim = gauss(dRimPhi, 0.16) * gauss(dRimTheta, 0.46);
-      r += rim * 0.24;
-      g += rim * 0.92;
-      b += rim * 0.88;
+    const sBodenT = Math.hypot(0.26, blur);
+    const eBoden = 0.26 / sBodenT;
+    const bodenMod = Math.exp(-2 * blur2);
 
-      // 4. Dezenter zweiter schmaler Champagner-Akzent links-vorn (für plastische Rundung der Kugel)
-      const dSekPhi = winkelDiff(phi, -0.78);
-      const dSekTheta = theta - 0.18;
-      const sek = gauss(dSekPhi, 0.24) * gauss(dSekTheta, 0.20);
-      r += sek * 0.95;
-      g += sek * 0.72;
-      b += sek * 0.42;
+    const seiten: DataTexture[] = [];
+    for (let face = 0; face < 6; face++) {
+      const daten = new Uint16Array(groesse * groesse * 4);
+      const einsHalf = DataUtils.toHalfFloat(1.0);
 
-      // 5. Warmer Messingschienen-Reflex in der unteren Hemisphäre (reflektiert golden in die Kugelunterseite)
-      const dBodenTheta = theta + 0.42;
-      const schieneReflex = gauss(dBodenTheta, 0.26) * (0.45 + 0.55 * Math.cos(phi * 2.0));
-      r += schieneReflex * 0.68;
-      g += schieneReflex * 0.34;
-      b += schieneReflex * 0.08;
+      for (let y = 0; y < groesse; y++) {
+        const v = ((y + 0.5) / groesse) * 2 - 1;
+        for (let x = 0; x < groesse; x++) {
+          const u = ((x + 0.5) / groesse) * 2 - 1;
+          let dx: number, dy: number, dz: number;
+          switch (face) {
+            case 0: dx = 1; dy = -v; dz = -u; break;
+            case 1: dx = -1; dy = -v; dz = u; break;
+            case 2: dx = u; dy = 1; dz = v; break;
+            case 3: dx = u; dy = -1; dz = -v; break;
+            case 4: dx = u; dy = -v; dz = 1; break;
+            default: dx = -u; dy = -v; dz = -1; break;
+          }
+          const invLen = 1 / Math.hypot(dx, dy, dz);
+          dx *= invLen;
+          dy *= invLen;
+          dz *= invLen;
 
-      const idx = (y * breite + x) * 4;
-      daten[idx + 0] = r;
-      daten[idx + 1] = g;
-      daten[idx + 2] = b;
-      daten[idx + 3] = 1.0;
+          // DataTexture hat flipY=false -> equirectUv(dir).y = asin(dy)/PI + 0.5 entspricht theta = -asin(dy)
+          const theta = -Math.asin(Math.max(-1, Math.min(1, dy)));
+          const cosTheta = Math.max(0.25, Math.cos(theta));
+          const phi = Math.atan2(dz, dx);
+
+          const obenFaktor = 0.5 + 0.5 * Math.sin(theta);
+          let r = 0.005 + obenFaktor * 0.010;
+          let g = 0.016 + obenFaktor * 0.026;
+          let b = 0.016 + obenFaktor * 0.024;
+
+          const dKeyPhi = winkelDiff(phi, 0.42) * cosTheta;
+          const dKeyTheta = theta - 0.72;
+          const d2 = dKeyPhi * dKeyPhi + dKeyTheta * dKeyTheta;
+          const keyLicht = Math.exp(d2 * invKey2) * 2.8 * eKey + Math.exp(d2 * invKern2) * 7.5 * eKern;
+          r += keyLicht * 1.0;
+          g += keyLicht * 0.92;
+          b += keyLicht * 0.78;
+
+          const warmBand = gauss(winkelDiff(phi, 1.38), sBandP) * gauss(theta - 0.28, sBandT) * eBand;
+          r += warmBand * 2.55;
+          g += warmBand * 1.88;
+          b += warmBand * 0.96;
+
+          const rim = gauss(winkelDiff(phi, -1.85), sRimP) * gauss(theta - 0.22, sRimT) * eRim;
+          r += rim * 0.24;
+          g += rim * 0.92;
+          b += rim * 0.88;
+
+          const sek = gauss(winkelDiff(phi, -0.78), sSekP) * gauss(theta - 0.18, sSekT) * eSek;
+          r += sek * 0.95;
+          g += sek * 0.72;
+          b += sek * 0.42;
+
+          const schieneReflex =
+            gauss(theta + 0.42, sBodenT) * eBoden * (0.45 + 0.55 * bodenMod * Math.cos(phi * 2.0));
+          r += schieneReflex * 0.68;
+          g += schieneReflex * 0.34;
+          b += schieneReflex * 0.08;
+
+          const idx = (y * groesse + x) * 4;
+          daten[idx + 0] = DataUtils.toHalfFloat(r);
+          daten[idx + 1] = DataUtils.toHalfFloat(g);
+          daten[idx + 2] = DataUtils.toHalfFloat(b);
+          daten[idx + 3] = einsHalf;
+        }
+      }
+
+      const tex = new DataTexture(daten, groesse, groesse, RGBAFormat, HalfFloatType);
+      tex.needsUpdate = true;
+      seiten.push(tex);
+      if (groesse >= 64 && face === 2) {
+        await naechsterTakt();
+      }
     }
+    return seiten;
+  };
+
+  // Basisstufe 64×64 (lod=0) + 5 Mip-Stufen 32, 16, 8, 4, 2 -> ENVMAP_MAX_LOD = 4
+  const maxLod = 4;
+  const basisSeiten = await baueStufe(64, 0);
+  await naechsterTakt();
+  const cube = new CubeTexture(basisSeiten);
+  cube.type = HalfFloatType;
+  cube.format = RGBAFormat;
+  cube.mapping = CubeReflectionMapping;
+  cube.minFilter = LinearMipmapLinearFilter;
+  cube.magFilter = LinearFilter;
+  cube.generateMipmaps = false;
+  cube.flipY = false;
+
+  const alleSeiten: DataTexture[] = [...basisSeiten];
+  const mips: Array<{ image: DataTexture[]; width: number; height: number }> = [];
+  for (let lod = 1; lod <= 5; lod++) {
+    const gr = 64 >> lod;
+    const rauheit = 1 - Math.sqrt(Math.max(0, 1 - Math.min(1, lod / maxLod)));
+    const seiten = await baueStufe(gr, rauheit);
+    alleSeiten.push(...seiten);
+    // Three.js liest mipmaps[j].image[i].image beim Upload und mipmaps[0].width für ENVMAP_SIZE
+    mips.push({
+      image: seiten,
+      width: lod === 1 ? 64 : gr,
+      height: lod === 1 ? 64 : gr,
+    });
   }
 
-  const equirect = new DataTexture(daten, breite, hoehe, RGBAFormat, FloatType);
-  equirect.mapping = EquirectangularReflectionMapping;
-  equirect.magFilter = LinearFilter;
-  equirect.minFilter = LinearFilter;
-  equirect.needsUpdate = true;
-
-  const pmrem = new PMREMGenerator(renderer);
-  pmrem.compileEquirectangularShader();
-  const renderTarget = pmrem.fromEquirectangular(equirect);
-
-  equirect.dispose();
-  pmrem.dispose();
+  cube.mipmaps = mips as unknown as CubeTexture['mipmaps'];
+  (cube as unknown as { isPMREMTexture: boolean }).isPMREMTexture = true;
+  cube.needsUpdate = true;
 
   return {
-    renderTarget,
-    dispose: () => renderTarget.dispose(),
+    texture: cube,
+    dispose: () => {
+      cube.dispose();
+      for (const t of alleSeiten) t.dispose();
+    },
   };
 }
 
@@ -264,14 +331,14 @@ function erstelleBodenAlphaTextur(): CanvasTexture {
 
 /** Feine Schiefer-Rauheitskarte für den dunklen spiegelnden Boden. */
 function erstelleBodenRauheitTextur(): CanvasTexture {
-  const [canvas, ctx] = erstelleCanvas(256, 256);
+  const [canvas, ctx] = erstelleCanvas(128, 128);
   const rand = erstelleZufall(7771);
   ctx.fillStyle = '#2a2a2a';
-  ctx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 1200; i++) {
-    const x = rand() * 256;
-    const y = rand() * 256;
-    const r = 2 + rand() * 14;
+  ctx.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 320; i++) {
+    const x = rand() * 128;
+    const y = rand() * 128;
+    const r = 1 + rand() * 7;
     const v = Math.round(28 + rand() * 32);
     ctx.fillStyle = `rgba(${v},${v},${v},0.16)`;
     ctx.beginPath();
@@ -402,8 +469,9 @@ function baueBernsteinGoldMaterial(
   return { mat, uniforms };
 }
 
-export function erstelleMaterialien(renderer: WebGLRenderer): BahnMaterialien {
-  const studioEnv = erstelleStudioEnvMap(renderer);
+export async function erstelleMaterialien(): Promise<BahnMaterialien> {
+  const studioEnv = await erstelleStudioEnvMap();
+  await naechsterTakt();
   const gebuerstetTex = erstelleGebuersteteTextur();
   const kugelPoliturTex = erstelleKugelPoliturTextur();
   const elfenbeinTex = erstelleElfenbeinTextur();
@@ -412,6 +480,7 @@ export function erstelleMaterialien(renderer: WebGLRenderer): BahnMaterialien {
   const glowTextur = erstelleGlowTextur(0.22);
   const coronaGlowTextur = erstelleCoronaGlowTextur();
   const funkenTextur = erstelleGlowTextur(0.36);
+  await naechsterTakt();
 
   // Tiefes, fast schwarzes Petrol mit scharfen Glanzkanten (wie Podeste in handwerk-offen.webp)
   const lack = new MeshPhysicalMaterial({
@@ -435,39 +504,35 @@ export function erstelleMaterialien(renderer: WebGLRenderer): BahnMaterialien {
     envMapIntensity: 0.75,
   });
 
-  // Gebürstetes Messing: DER STAR der Skulptur (warm, metallisch, seidige Längsreflexe)
-  const messing = new MeshPhysicalMaterial({
+  // Gebürstetes Messing: teilt sich das Shader-Programm mit messingDunkel (spart 2 Physical-Shader)
+  const messing = new MeshStandardMaterial({
     color: '#dfb560',
     metalness: 0.96,
-    roughness: 0.22,
+    roughness: 0.20,
     roughnessMap: gebuerstetTex,
     bumpMap: gebuerstetTex,
     bumpScale: 0.004,
-    clearcoat: 0.28,
-    clearcoatRoughness: 0.16,
-    anisotropy: 0.55,
-    envMapIntensity: 1.42,
+    envMapIntensity: 1.48,
   });
 
   // Etwas dunkleres gebürstetes Messing für Querstege, Halterungen & Sockelring
-  const messingDunkel = new MeshPhysicalMaterial({
+  const messingDunkel = new MeshStandardMaterial({
     color: '#b88f42',
     metalness: 0.92,
-    roughness: 0.30,
+    roughness: 0.28,
     roughnessMap: gebuerstetTex,
-    clearcoat: 0.22,
-    envMapIntensity: 1.18,
+    bumpMap: gebuerstetTex,
+    bumpScale: 0.0015,
+    envMapIntensity: 1.22,
   });
 
   // Elfenbeinstein für den runden Museumssockel
-  const elfenbein = new MeshPhysicalMaterial({
+  const elfenbein = new MeshStandardMaterial({
     color: '#dcd6c4',
     map: elfenbeinTex,
     metalness: 0.02,
-    roughness: 0.54,
-    clearcoat: 0.16,
-    clearcoatRoughness: 0.34,
-    envMapIntensity: 0.52,
+    roughness: 0.50,
+    envMapIntensity: 0.55,
   });
 
   // Feine dunkle Museumstützen
@@ -480,16 +545,14 @@ export function erstelleMaterialien(renderer: WebGLRenderer): BahnMaterialien {
   });
 
   // Spiegelnder dunkler Boden: tiefes Nachtpetrol, weich in #0c2625 auslaufend
-  const boden = new MeshPhysicalMaterial({
+  const boden = new MeshStandardMaterial({
     color: '#051615',
     metalness: 0.08,
-    roughness: 0.22,
+    roughness: 0.20,
     roughnessMap: bodenRauheitTex,
     alphaMap: bodenAlphaTex,
     transparent: true,
-    clearcoat: 0.55,
-    clearcoatRoughness: 0.16,
-    envMapIntensity: 0.24,
+    envMapIntensity: 0.26,
     depthWrite: false,
   });
 
@@ -539,7 +602,7 @@ export function erstelleMaterialien(renderer: WebGLRenderer): BahnMaterialien {
     envMapIntensity: 0.92,
   });
 
-  // Kristallklare Glaslinse der Lupe (ohne störenden Weiß-Glanzfleck)
+  // Kristallklare Glaslinse der Lupe (FrontSide teilt Programm mit lack)
   const lupeGlas = new MeshPhysicalMaterial({
     color: '#d8ecea',
     metalness: 0.04,
@@ -552,7 +615,7 @@ export function erstelleMaterialien(renderer: WebGLRenderer): BahnMaterialien {
     opacity: 0.18,
     envMapIntensity: 1.05,
     depthWrite: false,
-    side: DoubleSide,
+    side: FrontSide,
   });
 
   const alleTexturen = [
@@ -565,7 +628,7 @@ export function erstelleMaterialien(renderer: WebGLRenderer): BahnMaterialien {
     coronaGlowTextur,
     funkenTextur,
   ];
-  const alleMaterialien: MeshPhysicalMaterial[] = [
+  const alleMaterialien: Array<MeshPhysicalMaterial | MeshStandardMaterial> = [
     lack,
     sockelLack,
     messing,
@@ -592,7 +655,7 @@ export function erstelleMaterialien(renderer: WebGLRenderer): BahnMaterialien {
   void FARBEN;
 
   return {
-    envMap: studioEnv.renderTarget.texture,
+    envMap: studioEnv.texture,
     lack,
     sockelLack,
     messing,

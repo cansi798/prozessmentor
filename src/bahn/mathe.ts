@@ -17,6 +17,11 @@ export const FARBEN = {
   kuehlRim: '#62c4c0',
 } as const;
 
+/** Kurze Pause für den Browser-Hauptthread, damit Eingaben und Zeichnen nicht hängen. */
+export function naechsterTakt(): Promise<void> {
+  return new Promise((weiter) => setTimeout(weiter, 0));
+}
+
 /** Deterministischer Zufallsgenerator (Mulberry32) ohne Math.random. */
 export function erstelleZufall(saat: number): () => number {
   let zustand = saat >>> 0;

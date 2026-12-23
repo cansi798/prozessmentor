@@ -2,10 +2,13 @@
 import Layout from '../../layouts/Layout.astro';
 import Seitenkopf from '../../components/Seitenkopf.astro';
 import Schluss from '../../components/Schluss.astro';
+/** Veröffentlicht, zuletzt inhaltlich geändert */
+const datum: [string, string] = ['2026-12-22', '2026-12-22'];
 ---
-<Layout title="Kundenanfrage selbst testen" pfad={[['/wissen/', 'Wissen & Impulse'], ['/wissen/selbsttest-kundenanfrage/', 'Kundenanfrage selbst testen']]} daten={[{ '@type': 'Article', headline: 'Fragen Sie bei sich selbst an', datePublished: '2026-12-22', inLanguage: 'de', author: { '@type': 'Organization', name: 'Prozessmentor' } }]} description="Leitfaden: So testen Sie Ihre eigene Kundenanfrage und finden die Stelle, an der Interessenten warten.">
+<Layout title="Kundenanfrage selbst testen" seitentitel="Kundenanfrage selbst testen in fünf Schritten · Prozessmentor" pfad={[['/wissen/', 'Wissen & Impulse'], ['/wissen/selbsttest-kundenanfrage/', 'Kundenanfrage selbst testen']]} daten={[{ '@type': 'Article', headline: 'Fragen Sie bei sich selbst an', datePublished: datum[0], dateModified: datum[1], inLanguage: 'de', author: { '@type': 'Organization', name: 'Prozessmentor' } }]} datum={datum} description="Leitfaden: So testen Sie Ihre eigene Kundenanfrage und finden die Stelle, an der Interessenten warten.">
   <Seitenkopf titel="Fragen Sie" betont="bei sich selbst an." text="Fünf Schritte, ein Handy, ein Zettel." />
   <article class="wrap">
+    <p class="stand">Stand: <time datetime={datum[1]}>{new Date(datum[1]).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}</time></p>
     <h2>1. Suchen lassen</h2>
     <p>Eine Bekannte sucht Ihren Betrieb auf dem Handy und fragt an. Notieren Sie, wo sie zögert.</p>
     <h2>2. Abends wiederholen</h2>
@@ -21,5 +24,5 @@ import Schluss from '../../components/Schluss.astro';
 </Layout>
 <style>
   article { display: grid; gap: .8rem; padding-bottom: clamp(4rem, 9vw, 8rem); }
-  h2 { font-size: 1.6rem; margin-top: 1.6rem; } p { font-size: 1.15rem; }
+  h2 { font-size: 1.6rem; margin-top: 1.6rem; } p { font-size: 1.15rem; } .stand { font-size: 1rem; color: var(--ink-soft); }
 </style>

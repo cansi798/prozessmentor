@@ -67,3 +67,27 @@ img, svg, canvas { max-width: 100%; }
 .recht h1 { font-size: clamp(2.2rem, 1.5rem + 3vw, 3.6rem); }
 .recht h2 { font-size: 1.4rem; margin-top: 1.5rem; }
 .hinweis { padding: 1.1rem 1.4rem; border: 1.5px dashed var(--petrol); border-radius: var(--radius); }
+
+/* Seitenübergänge ohne JavaScript (natives CSS View Transitions) */
+@view-transition {
+  navigation: auto;
+}
+.kopf {
+  view-transition-name: kopf;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+  animation-timing-function: cubic-bezier(.215, .61, .355, 1);
+}
+::view-transition-old(kopf),
+::view-transition-new(kopf) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}

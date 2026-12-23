@@ -111,7 +111,7 @@ function baueReliefSymbol(
 
   const fuegeExtrusionHinzu = (
     shape: Shape,
-    material: typeof mat.reliefSymbol,
+    material: typeof mat.reliefSymbol | typeof mat.messing,
     yOffset = 0.013,
   ): void => {
     const geo = new ExtrudeGeometry(shape, extrudeOpts);

@@ -25,7 +25,7 @@ const szenen = [
       <ol class="titel" aria-label="Der Film in fünf Sätzen">
         {szenen.map((a, i) => <li class:list={{ an: i === 0 }}>{a}</li>)}
       </ol>
-      <button type="button" class="pause" aria-pressed="false">Film anhalten</button>
+      <button type="button" class="pause">Film anhalten</button>
     </div>
   </div>
 </section>
@@ -49,32 +49,51 @@ const szenen = [
     if (!film.classList.contains('raum')) bild.src = bildPfad.replace(/1\.webp$/, `${i + 1}.webp`);
   }
 
+  // Anhalten geht per Tab am Film und für alle im Fußbereich
+  const ruhe = document.querySelector<HTMLButtonElement>('[data-ruhe]')!;
+  let laeuft = true;
+  const schalte = () => {
+    laeuft = !laeuft;
+    pause.textContent = laeuft ? 'Film anhalten' : 'Film fortsetzen';
+    ruhe.textContent = laeuft ? 'Bewegung anhalten' : 'Bewegung fortsetzen';
+  };
+  pause.addEventListener('click', schalte);
+  ruhe.addEventListener('click', schalte);
+
   // Ohne WebGL: die fünf Standbilder laufen als Schleife
   let ersatz = 0;
   const standbilder = () => {
     film.classList.remove('raum', 'bereit');
-    pause.hidden = true;
-    ersatz ||= window.setInterval(() => zeige((aktuell + 1) % 5), SZENE * 1000);
+    ersatz ||= window.setInterval(() => { if (laeuft) zeige((aktuell + 1) % 5); }, SZENE * 1000);
   };
+
+  let vorgabeStelle: number | null = null;
+  film.addEventListener('film-stelle', (e) => {
+    vorgabeStelle = (e as CustomEvent<number>).detail;
+  });
 
   async function start() {
     const { createBahn } = await import('../bahn/szene');
-    const szene = createBahn(canvas, { reducedMotion: false });
+    const szene = await createBahn(canvas, { reducedMotion: false });
     await szene.vorbereiten();
     film.classList.add('raum', 'bereit');
-    let zeit = 0, zuletzt = performance.now(), laeuft = true, imBild = true, raf = 0;
+    let zeit = vorgabeStelle ?? 0, zuletzt = performance.now(), imBild = true, raf = 0;
 
     const setze = () => {
       szene.setProgress(Math.min(1, zeit / LAUF));
       zeige(Math.min(4, Math.floor(zeit / SZENE)));
     };
+    if (vorgabeStelle !== null) laeuft = false;
+    const nachbildCtx = nachbild.getContext('2d');
     // Schleife ohne Schnitt: das Schlussbild bleibt stehen und blendet über dem neuen Anfang aus
     const vonVorn = () => {
       szene.setActive(false);
       szene.setProgress(1);
-      nachbild.width = canvas.width;
-      nachbild.height = canvas.height;
-      nachbild.getContext('2d')?.drawImage(canvas, 0, 0);
+      const nbW = Math.max(1, Math.round(canvas.width * 0.5));
+      const nbH = Math.max(1, Math.round(canvas.height * 0.5));
+      if (nachbild.width !== nbW) nachbild.width = nbW;
+      if (nachbild.height !== nbH) nachbild.height = nbH;
+      nachbildCtx?.drawImage(canvas, 0, 0, nbW, nbH);
       nachbild.getAnimations().forEach((a) => a.cancel());
       nachbild.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: 'ease-out' });
       szene.setActive(true);
@@ -94,11 +113,6 @@ const szenen = [
       zuletzt = performance.now();
       if (an) raf = requestAnimationFrame(takt);
     };
-    const schalte = () => {
-      laeuft = !laeuft;
-      pause.setAttribute('aria-pressed', String(!laeuft));
-    };
-    pause.addEventListener('click', schalte);
     if (matchMedia('(pointer: fine)').matches) {
       film.addEventListener('pointermove', (e) => szene.setPointer((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1), { passive: true });
     }
@@ -107,11 +121,28 @@ const szenen = [
     document.addEventListener('visibilitychange', aktiv);
     canvas.addEventListener('webglcontextlost', () => { cancelAnimationFrame(raf); standbilder(); });
     // Für Prüfung und Videoexport: genaue Stelle ansteuern
-    film.addEventListener('film-stelle', (e) => { zeit = (e as CustomEvent<number>).detail; laeuft = false; });
-    szene.resize();
+    film.addEventListener('film-stelle', (e) => { zeit = (e as CustomEvent<number>).detail; laeuft = false; setze(); });
+    setze();
     aktiv();
   }
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { pause.hidden = true; zeige(4); } else start().catch(standbilder);
+
+  // 3D erst starten, wenn Seite geladen und Browser frei ist (Standbild film-1.webp steht solange)
+  const starteWennFrei = () => {
+    const los = () => { start().catch(standbilder); };
+    if (typeof requestIdleCallback === 'function') {
+      requestIdleCallback(los, { timeout: 250 });
+    } else {
+      setTimeout(los, 60);
+    }
+  };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    pause.hidden = true;
+    zeige(4);
+  } else {
+    ruhe.hidden = false;
+    if (document.readyState === 'complete') starteWennFrei();
+    else window.addEventListener('load', starteWennFrei, { once: true });
+  }
 </script>
 
 <style>
@@ -138,11 +169,19 @@ const szenen = [
   @keyframes leuchten { 40% { box-shadow: 0 0 0 10px rgb(255 184 77 / 22%), 0 0 70px 10px rgb(255 184 77 / 65%); } }
   .regie { position: absolute; right: var(--gutter); bottom: 2.6rem; width: 48%; }
   .titel { list-style: none; padding: 0; display: grid; }
-  .titel li { grid-area: 1 / 1; align-self: end; font: 700 clamp(1.7rem, 1rem + 1.8vw, 2.9rem)/1.05 var(--display); letter-spacing: -.02em; opacity: 0; translate: 0 18px; transition: opacity .15s, translate .3s var(--ease); }
-  .titel li.an { opacity: 1; translate: 0 0; transition-delay: .1s; }
+  .titel li { grid-area: 1 / 1; align-self: end; font: 700 clamp(1.7rem, 1rem + 1.8vw, 2.9rem)/1.05 var(--display); letter-spacing: -.02em; opacity: 0; translate: 0 18px; transition: opacity 180ms ease-out, translate 260ms cubic-bezier(.215, .61, .355, 1); }
+  .titel li.an { opacity: 1; translate: 0 0; transition-delay: 80ms; }
   /* Nur für Tastaturnutzer: erscheint erst beim Ansteuern mit Tab */
-  .pause { position: absolute; right: 0; bottom: calc(100% + .6rem); opacity: 0; pointer-events: none; min-height: 44px; padding: 0 1rem; border-radius: 99px; border: 0; background: var(--ink); color: var(--paper); font: 600 1rem var(--sans); }
+  .pause { position: absolute; right: 0; bottom: calc(100% + .6rem); opacity: 0; pointer-events: none; min-height: 44px; padding: 0 1rem; border-radius: 99px; border: 0; background: var(--ink); color: var(--paper); font: 600 1rem var(--sans); cursor: pointer; transition: opacity 180ms ease-out, transform 120ms cubic-bezier(.215, .61, .355, 1); }
   .pause:focus-visible { opacity: 1; pointer-events: auto; }
+  .pause:active { transform: scale(.97); }
+  @media (hover: hover) and (pointer: fine) {
+    .pause:focus-visible:hover { transform: translateY(-1px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bahn, .buehne img, .titel li, .pause { transition: none; }
+    .film[data-szene='4'] :global(.btn-main) { animation: none; }
+  }
   @media (max-aspect-ratio: 1/1), (max-width: 767px) {
     .film { min-height: 600px; }
     .buehne::after { background:
@@ -154,6 +193,13 @@ const szenen = [
     .lead { font-size: 1.08rem; max-width: 32ch; }
     .regie { left: var(--gutter); width: auto; bottom: calc(6.2rem + env(safe-area-inset-bottom)); }
     .titel li { font-size: 1.6rem; }
+  }
+  /* Kurze Handys: Bild rückt unter den Text, der Rand hat dieselbe Farbe wie der Raum */
+  @media (max-aspect-ratio: 1/1) and (max-height: 740px) {
+    h1 { font-size: clamp(2rem, min(10.4vw, 5.7vh), 5rem); }
+    .text { top: 84px; gap: .55rem; } .lead { font-size: 1rem; line-height: 1.4; }
+    .buehne canvas { translate: 0 7%; }
+    .buehne img { top: 44%; height: 36%; }
   }
   @media (max-width: 767px) { .text :global(.actions) { display: none; } }
 </style>

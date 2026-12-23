@@ -11,7 +11,7 @@ const { b } = Astro.props;
     <p><a href="/branchen/">Branchen</a> / {b.name}</p>
     <h1>{b.titel} <em>{b.betont}</em></h1>
     <Luecke nur={b.id} />
-    <p class="beispiel">Beispiel. Möglicher erster Schritt: {b.schritt}. {b.nachher} <a href={`/prozess-check/?branche=${b.id}`}>Prozess-Check für {b.name} starten</a></p>
+    <p class="beispiel"><span class="loesung">Beispiel. Möglicher erster Schritt: {b.schritt}. {b.nachher} </span><a href={`/prozess-check/?branche=${b.id}`}>Prozess-Check für {b.name} starten</a></p>
   </div>
   <Schluss />
 </Layout>
@@ -20,4 +20,6 @@ const { b } = Astro.props;
   .oben > p a { display: inline-block; padding-block: .6rem; }
   h1 { font-size: clamp(2.3rem, 1.3rem + 3.6vw, 4.4rem); margin-bottom: .5rem; }
   .beispiel { color: var(--ink-soft); }
+  /* Mit Skript verrät erst das Spiel die Lösung */
+  @media (scripting: enabled) { .loesung { display: none; } }
 </style>

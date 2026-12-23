@@ -23,7 +23,7 @@ const berichtEndpunkt = site.berichtEndpunkt.trim();
         {branchen.map(({ id, name }) => <option value={id}>{name}</option>)}
         <option value="andere">Andere</option>
       </select>
-      <div class="actions"><button class="btn btn-main" type="submit">Check starten</button></div>
+      <div class="actions"><button class="btn tat" type="submit">Check starten</button></div>
     </form>
   </section>
 
@@ -56,7 +56,7 @@ const berichtEndpunkt = site.berichtEndpunkt.trim();
           </fieldset>
           <p id="check-antwort-fehler" class="fehler" role="alert"></p>
           <div class="actions frage-aktionen">
-            <button type="submit" class="btn btn-main" data-weiter>Weiter</button>
+            <button type="submit" class="btn tat" data-weiter>Weiter</button>
             <button type="button" class="btn btn-ghost" data-zurueck>Zurück</button>
           </div>
         </form>
@@ -71,7 +71,7 @@ const berichtEndpunkt = site.berichtEndpunkt.trim();
       {bereiche.map((bereich) => (
         <div>
           <dt>{bereich}</dt>
-          <dd><span class="balken" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span data-status></span><span data-punkte class="sr"></span></dd>
+          <dd><span class="balken" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span data-status></span><span data-punkte class="punkte"></span></dd>
         </div>
       ))}
     </dl>
@@ -369,6 +369,9 @@ const berichtEndpunkt = site.berichtEndpunkt.trim();
     margin-block-start: 1rem;
     color: var(--ink-soft);
   }
+  /* Gold bleibt der Buchung vorbehalten */
+  .tat { background: var(--ink); color: var(--paper); }
+  .tat:hover { background: var(--petrol-dark); }
   .branchenwahl { margin-block-start: 2rem; }
   form > label {
     display: block;
@@ -465,7 +468,8 @@ const berichtEndpunkt = site.berichtEndpunkt.trim();
   .balken { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; flex: 1 1 100%; }
   .balken i { height: 16px; border-radius: 5px; background: var(--line); }
   [data-punkte='1'] i:nth-child(-n + 1), [data-punkte='2'] i:nth-child(-n + 2), [data-punkte='3'] i:nth-child(-n + 3), [data-punkte='4'] i { background: var(--petrol); }
-  [data-punkte='0'] i:first-child, [data-punkte='1'] i:first-child { background: #f0a93a; }
+  [data-punkte='1'] i:first-child { background: var(--danger); }
+  [data-punkte='0'] [data-status], [data-punkte='1'] [data-status] { color: var(--danger); }
   .ergebnisliste dt { font-weight: 650; }
   .ergebnisliste dd { flex: 0 1 20rem; display: flex; flex-wrap: wrap; gap: .15rem .65rem; min-width: 0; }
   [data-status] {
