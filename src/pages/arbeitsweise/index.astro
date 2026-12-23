@@ -1,23 +1,15 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import Seitenkopf from '../../components/Seitenkopf.astro';
-import Bild from '../../components/Bild.astro';
+import Schritte from '../../components/Schritte.astro';
 import Schluss from '../../components/Schluss.astro';
-const schritte = [
-  ['Kundenweg gehen', 'Wir finden die Stelle, an der Kunden warten oder aufgeben.'],
-  ['Vorhandenes prüfen', 'Oft kann Ihr Kalender oder Shopsystem es schon.'],
-  ['Lücke schließen', 'Wir setzen eine Verbesserung um und testen sie.'],
-];
 ---
 <Layout title="Arbeitsweise" seitentitel="Abläufe im Kleinbetrieb verbessern · Prozessmentor" pfad={[['/arbeitsweise/', 'Arbeitsweise']]} daten={[{ '@type': 'Service', name: 'Prozessbegleitung für kleine Betriebe', serviceType: 'Prozessberatung', provider: { '@type': 'Organization', name: 'Prozessmentor' } }]} description="Kundenweg gehen, Vorhandenes prüfen, Lücke schließen. So begleitet Sie der Prozessmentor von der Analyse bis zur Umsetzung.">
   <Seitenkopf titel="Erst optimieren." betont="Dann investieren." />
-  <ol class="wrap">{schritte.map(([t, x], i) => <li><Bild name={`schritt-${i + 1}`} /><h2>{i + 1}. {t}</h2><p>{x}</p></li>)}</ol>
+  <div class="wrap"><Schritte /></div>
   <p class="wrap mehr">Reicht das Vorhandene nicht, helfe ich bei Auswahl und Einkauf. Auch nach der Einführung bleibe ich ansprechbar.</p>
   <Schluss />
 </Layout>
 <style>
-  ol { list-style: none; display: grid; gap: 2.5rem 2rem; }
-  @media (min-width: 768px) { ol { grid-template-columns: repeat(3, 1fr); } }
-  h2 { font-size: 1.5rem; margin: 1.1rem 0 .4rem; }
   .mehr { padding-block: clamp(2.5rem, 5vw, 4rem) clamp(4rem, 8vw, 7rem); font-size: 1.2rem; }
 </style>

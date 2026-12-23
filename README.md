@@ -2,7 +2,7 @@
 
 # Prozessmentor
 
-Website mit scrollgesteuerter 3D-Geschichte (Astro, three.js).
+Website mit 3D-Kugelbahn als Einstiegsfilm (Astro, three.js). Die goldene Kugel ist der Kunde, die Bahn ist das Logo.
 
 - `npm install`, dann `npm run dev`
 - `npm run build` prüft und baut, `npm test` testet den Prozess-Check

@@ -1,16 +1,21 @@
+/* Bühne: Nacht. Gold gehört nur dem Kunden und der Buchung. */
 :root {
-  --paper: #fbfaf3;
-  --paper-2: #f1efe2;
-  --ink: #132e2d;
-  --ink-soft: #46605d;
-  --petrol: #007269;
-  --petrol-dark: #005a53;
+  --nacht: #0c2625;
+  --tinte: #132e2d;
+  --gold: #ffb84d;
+  --paper: #0c2625;
+  --paper-2: #163b38;
+  --ink: #fbfaf3;
+  --ink-soft: #b9cbc6;
+  --petrol: #5fd0c2;
+  --petrol-dark: #8be0d5;
   --night: #0c2625;
-  --lamp: #ffc46b;
-  --line: #d9d8c8;
-  --danger: #a3341f;
+  --lamp: #ffb84d;
+  --line: #35544f;
+  --danger: #ffa08a;
+  --zeichen: #fbfaf3;
   --sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
-  --serif: 'Newsreader Variable', Georgia, serif;
+  --display: 'Gabarito Variable', 'Hanken Grotesk Variable', system-ui, sans-serif;
   --wrap: 72rem;
   --gutter: clamp(1.25rem, 4vw, 3rem);
   --radius: 14px;
@@ -18,16 +23,18 @@
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+.hell { --paper: #fbfaf3; --paper-2: #f1efe2; --ink: #132e2d; --ink-soft: #46605d; --petrol: #007269; --petrol-dark: #005a53; --line: #d9d8c8; --danger: #a3341f; background: var(--paper); color: var(--ink); }
 body {
   margin: 0; background: var(--paper); color: var(--ink);
   font: 400 1.0625rem/1.6 var(--sans); overflow-wrap: break-word;
 }
 h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; }
-h1, h2, h3 { font-weight: 600; line-height: 1.08; letter-spacing: -.025em; text-wrap: balance; }
-h1 { font-size: clamp(2.3rem, 1.3rem + 4.3vw, 4.9rem); line-height: 1.02; }
-h2 { font-size: clamp(1.8rem, 1.3rem + 2vw, 3rem); }
+h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.02; letter-spacing: -.025em; text-wrap: balance; }
+h1 { font-size: clamp(2.6rem, 1.3rem + 5vw, 5.8rem); line-height: .96; }
+h2 { font-size: clamp(2.3rem, 1.4rem + 3.4vw, 4.4rem); }
 h3 { font-size: 1.3rem; letter-spacing: -.01em; line-height: 1.25; }
-em { font-family: var(--serif); font-style: italic; font-weight: 450; letter-spacing: -.02em; }
+em { font-style: normal; color: var(--gold); }
+.hell em { color: var(--petrol); }
 p { max-width: 65ch; text-wrap: pretty; }
 a { color: var(--petrol); text-underline-offset: .2em; }
 img, svg, canvas { max-width: 100%; }
@@ -41,8 +48,10 @@ img, svg, canvas { max-width: 100%; }
   font: 600 1.05rem/1.2 var(--sans); text-decoration: none; text-align: center; cursor: pointer;
   transition: background-color .2s, color .2s, border-color .2s;
 }
-.btn-main { background: var(--petrol); color: #fff; }
-.btn-main:hover { background: var(--petrol-dark); }
+.btn-main { background: var(--gold); color: #132e2d; box-shadow: 0 0 0 0 rgb(255 184 77 / 0%), inset 0 2px 0 rgb(255 255 255 / 45%); transition: background-color .2s, box-shadow .3s, translate .2s; }
+.btn-main:hover { background: #ffc873; box-shadow: 0 8px 40px rgb(255 184 77 / 50%), inset 0 2px 0 rgb(255 255 255 / 45%); translate: 0 -2px; }
+.btn-main:active { translate: 0 1px; }
+.gross { min-height: 64px; font-size: 1.2rem; padding-inline: 2rem; }
 .btn-ghost { background: transparent; color: inherit; border-color: currentColor; }
 .btn-ghost:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; }
@@ -57,4 +66,4 @@ img, svg, canvas { max-width: 100%; }
 .recht { padding-block: clamp(2.5rem, 6vw, 5rem) clamp(4rem, 9vw, 8rem); display: grid; gap: 1rem; }
 .recht h1 { font-size: clamp(2.2rem, 1.5rem + 3vw, 3.6rem); }
 .recht h2 { font-size: 1.4rem; margin-top: 1.5rem; }
-.offen { padding: 1.1rem 1.4rem; border: 1.5px dashed var(--petrol); border-radius: var(--radius); }
+.hinweis { padding: 1.1rem 1.4rem; border: 1.5px dashed var(--petrol); border-radius: var(--radius); }

@@ -1,21 +1,27 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Film from '../components/Film.astro';
-import BranchenListe from '../components/BranchenListe.astro';
-import Fragen from '../components/Fragen.astro';
+import Luecke from '../components/Luecke.astro';
+import Schritte from '../components/Schritte.astro';
+import Schluss from '../components/Schluss.astro';
 import { faq } from '../data/fragen-antworten';
 ---
-<Layout title="Prozessmentor" seitentitel="Prozessmentor · Kundenwege vereinfachen für kleine Betriebe" daten={[{ '@type': 'FAQPage', mainEntity: faq.map(([name, text]) => ({ '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text } })) }]} description="Machen Sie es Ihren Kunden leicht, wiederzukommen. Persönliche Begleitung für kleine Betriebe, von der Analyse bis zur Umsetzung.">
+<Layout title="Prozessmentor" seitentitel="Prozessmentor · Kundenwege vereinfachen für kleine Betriebe" daten={[{ '@type': 'FAQPage', mainEntity: faq.map(([name, text]) => ({ '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text } })) }]} description="Ihre Kunden kommen wieder, wenn der Weg stimmt. Persönliche Begleitung für kleine Betriebe, von der Analyse bis zur Umsetzung.">
   <Film />
-  <section class="section">
+  <section class="wrap spiel">
+    <h2>Wo rollt Ihr Kunde <em>davon?</em></h2>
+    <Luecke />
+  </section>
+  <section class="hell plan">
     <div class="wrap">
-      <h2>Und wie ist es <em>bei Ihnen?</em></h2>
-      <BranchenListe />
+      <h2>Drei Griffe. <em>Dann läuft es.</em></h2>
+      <Schritte />
     </div>
   </section>
-  <Fragen />
+  <Schluss fragen />
 </Layout>
 <style>
-  .section { padding-block: clamp(3rem, 6vw, 5rem); }
-  h2 { margin-bottom: 1.75rem; }
+  .spiel { padding-block: clamp(2.5rem, 5vw, 4.5rem); display: grid; gap: 1.5rem; }
+  .plan { padding-block: clamp(3rem, 6vw, 5rem); border-radius: clamp(28px, 4vw, 56px); }
+  .plan h2 { margin-bottom: clamp(2rem, 5vw, 4.5rem); }
 </style>
