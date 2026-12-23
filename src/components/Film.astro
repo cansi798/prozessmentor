@@ -71,7 +71,7 @@ const szenen = [
     };
     const takt = (jetzt: number) => {
       raf = requestAnimationFrame(takt);
-      if (laeuft) zeit += Math.min(0.1, (jetzt - zuletzt) / 1000);
+      if (laeuft) zeit += Math.min(0.1, Math.max(0, (jetzt - zuletzt) / 1000));
       zuletzt = jetzt;
       if (zeit >= ENDE) zeit = 0;
       setze();
