@@ -1,0 +1,46 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Seitenkopf from '../../components/Seitenkopf.astro';
+import Leistungsbild from '../../components/Leistungsbild.astro';
+import Ablauf from '../../components/Ablauf.astro';
+import Legende from '../../components/Legende.astro';
+import Schluss from '../../components/Schluss.astro';
+import { leistungen, type Leistung } from '../../data/leistungen';
+import { branchen } from '../../data/branchen';
+import { adresse } from '../../data/adresse';
+export const getStaticPaths = () => leistungen.map((l) => ({ params: { id: l.id }, props: { l } }));
+const { l } = Astro.props as { l: Leistung };
+const beispiele = l.beispiele.map(([id, n]) => { const b = branchen.find((x) => x.id === id)!; return { b, a: b.ablaeufe[n] }; });
+---
+<Layout title={l.name} seitentitel={`${l.name} für kleine Betriebe · Prozessmentor`} pfad={[['/leistungen/', 'Leistungen'], [`/leistungen/${l.id}/`, l.name]]} description={`${l.kurz} Mit drei Beispielen und klarem Ablauf für kleine Betriebe.`}
+  daten={[{ '@type': 'Service', name: l.name, description: l.kurz, serviceType: l.name, provider: { '@id': `${adresse('/', Astro.site)}#anbieter` } }, { '@type': 'FAQPage', mainEntity: l.fragen.map(([name, text]) => ({ '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text } })) }]}>
+  <Seitenkopf titel={l.titel} text={l.kurz} pfad={[['/leistungen/', 'Leistungen']]} weiter="weiss">
+    <a class="btn btn-main" href="/erstgespraech/">Kostenloses Erstgespräch buchen</a>
+  </Seitenkopf>
+  <section class="weiss blatt n-mint">
+    <div class="wrap zwei"><Leistungsbild id={l.id} /><div><h2>Das passt, wenn …</h2><ul class="wann">{l.wann.map((w) => <li>{w}</li>)}</ul></div></div>
+  </section>
+  <section class="mint blatt n-rosa">
+    <div class="wrap stapel"><h2>{l.name} in drei Schritten</h2>
+      <ol class="tun">{l.tun.map(([t, x], i) => <li><b aria-hidden="true">{i + 1}</b><h3>{t}</h3><p>{x}</p></li>)}</ol>
+      <p class="danach"><strong>Danach:</strong> {l.danach}</p></div>
+  </section>
+  <section class="rosa blatt n-weiss">
+    <div class="wrap stapel"><div class="stapel eng"><h2>So sieht das aus</h2><Legende /></div>
+      {beispiele.map(({ b, a }) => <div class="bsp"><Ablauf ablauf={a} /><a href={`/branchen/${b.id}/`}>Alle Beispiele: {b.name}</a></div>)}</div>
+  </section>
+  <section class="weiss blatt n-blau">
+    <div class="wrap zwei oben"><h2>Häufige Fragen</h2><dl>{l.fragen.map(([f, a]) => <div><dt>{f}</dt><dd>{a}</dd></div>)}</dl></div>
+  </section>
+  <Schluss />
+</Layout>
+<style>
+  .stapel { display: grid; gap: clamp(2rem, 4vw, 3.5rem); } .eng { gap: 1.2rem; }
+  .zwei { display: grid; gap: 2.5rem 5rem; align-items: center; } .zwei > div { display: grid; gap: 1.5rem; } .oben { align-items: start; }
+  .wann li { padding: 1rem 0 1rem 2.4rem; position: relative; font-size: 1.25rem; font-weight: 600; line-height: 1.35; } .wann li::before { content: ''; position: absolute; left: 0; top: 1.15rem; width: 1.2rem; height: 1.5rem; background: var(--koralle); border-radius: 0 99px 99px 0; }
+  .tun { display: grid; gap: 2.5rem; } .tun li { display: grid; gap: .6rem; align-content: start; } .tun b { font-weight: 850; font-stretch: 75%; font-size: 7rem; line-height: .8; color: var(--blau); margin-bottom: .6rem; }
+  .danach { font-size: 1.35rem; line-height: 1.4; max-width: 50ch; }
+  .bsp { display: grid; gap: 1.2rem; padding-top: 2rem; border-top: 4px solid var(--tinte); } .bsp > a { font-weight: 700; justify-self: start; padding-block: .5rem; }
+  dl { display: grid; gap: 1.8rem; } dt { font-weight: 750; font-size: 1.3rem; margin-bottom: .4rem; }
+  @media (min-width: 800px) { .tun { grid-template-columns: repeat(3, 1fr); } .zwei { grid-template-columns: 1fr 1.2fr; } }
+</style>

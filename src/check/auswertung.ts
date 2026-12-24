@@ -44,10 +44,14 @@ export function auswerten(fragen: readonly Frage[], antworten: Antworten) {
     };
   }
 
-  const zuerst = schwachstelle(beantwortet);
+  const ergebnis = bereiche.map(jeBereich);
+  // Der erste Schritt kommt aus dem schwächsten Bereich, bei Gleichstand aus dem früheren
+  const schwach = ergebnis.reduce((a, b) => (b.punkte < a.punkte ? b : a));
+  const stark = schwach.punkte === 4;
   return {
-    bereiche: bereiche.map(jeBereich),
-    ersterSchritt: zuerst?.frage.schritt ?? praxistest,
+    bereiche: ergebnis,
+    ersterBereich: stark ? undefined : schwach.bereich,
+    ersterSchritt: stark ? praxistest : schwach.empfehlung.schritt,
   };
 }
 

@@ -1,25 +1,35 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import Luecke from '../../components/Luecke.astro';
+import Seitenkopf from '../../components/Seitenkopf.astro';
+import Ablauf from '../../components/Ablauf.astro';
+import Legende from '../../components/Legende.astro';
 import Schluss from '../../components/Schluss.astro';
-import { branchen } from '../../data/branchen';
-export const getStaticPaths = () => branchen.map((b) => ({ params: { id: b.id }, props: { b } }));
-const { b } = Astro.props;
+import { branchen, type Branche } from '../../data/branchen';
+import { getEntry } from 'astro:content';
+export const getStaticPaths = () => branchen.map((b, i) => ({ params: { id: b.id }, props: { b, nach: branchen[(i + 1) % branchen.length] } }));
+const { b, nach } = Astro.props as { b: Branche; nach: Branche };
+const artikel = await getEntry('wissen', b.artikel);
 ---
-<Layout title={b.name} seitentitel={`Kundenbindung für ${b.name} · Prozessmentor`} pfad={[['/branchen/', 'Branchen'], [`/branchen/${b.id}/`, b.name]]} description={`${b.vorher} Möglicher erster Schritt: ${b.schritt}. Beispiel für ${b.name}.`}>
-  <div class="wrap oben">
-    <p><a href="/branchen/">Branchen</a> / {b.name}</p>
-    <h1>{b.titel} <em>{b.betont}</em></h1>
-    <Luecke nur={b.id} />
-    <p class="beispiel"><span class="loesung">Beispiel. Möglicher erster Schritt: {b.schritt}. {b.nachher} </span><a href={`/prozess-check/?branche=${b.id}`}>Prozess-Check für {b.name} starten</a></p>
-  </div>
+<Layout title={b.name} seitentitel={`Digitalisierung und Abläufe: ${b.name} · Prozessmentor`} pfad={[['/branchen/', 'Firmenbeispiele'], [`/branchen/${b.id}/`, b.name]]} description={`${b.name}: ${b.ablaeufe.map((a) => a.titel).join(', ')}. Zwei Beispielabläufe, heute und danach, und der erste Schritt.`}>
+  <Seitenkopf titel={b.titel} text={b.text} bild={`/betriebe/${b.id}.webp`} alt={`Miniatur eines Betriebs: ${b.name}`} pfad={[['/branchen/', 'Firmenbeispiele']]} weiter="rosa" />
+  {b.ablaeufe.map((a, i) => (
+    <section class={i ? 'mint blatt n-weiss' : 'rosa blatt n-mint'}>
+      <div class="wrap stapel">{i === 0 && <Legende />}<Ablauf ablauf={a} ebene="h2" /></div>
+    </section>
+  ))}
+  <section class="weiss blatt n-blau">
+    <div class="wrap weiter">
+      {artikel && <a class="artikel" href={`/wissen/${b.artikel}/`}><h2>{artikel.data.titel}</h2><p>{artikel.data.kernaussage}</p><span>Ratgeber lesen</span></a>}
+      <div><h3>Wie steht es bei Ihnen?</h3><p>Zehn Fragen, etwa drei Minuten, Ergebnis sofort. Ohne Anmeldung.</p><a class="btn btn-ghost" href={`/prozess-check/?branche=${b.id}`}>Prozess-Check starten</a>
+        <p class="nach">Nächstes Beispiel: <a href={`/branchen/${nach.id}/`}>{nach.name}</a></p></div>
+    </div>
+  </section>
   <Schluss />
 </Layout>
 <style>
-  .oben { padding-block: clamp(1.5rem, 3vw, 2.5rem) clamp(3rem, 6vw, 5rem); display: grid; gap: 1.25rem; }
-  .oben > p a { display: inline-block; padding-block: .6rem; }
-  h1 { font-size: clamp(2.3rem, 1.3rem + 3.6vw, 4.4rem); margin-bottom: .5rem; }
-  .beispiel { color: var(--ink-soft); }
-  /* Mit Skript verrät erst das Spiel die Lösung */
-  @media (scripting: enabled) { .loesung { display: none; } }
+  .stapel { display: grid; gap: 2.2rem; } .stapel :global(h2) { font-size: clamp(2.2rem, 1.5rem + 2.8vw, 4rem); }
+  .weiter { display: grid; gap: 3rem 5rem; } .weiter > * { display: grid; gap: 1rem; align-content: start; justify-items: start; }
+  .artikel { color: inherit; text-decoration: none; } .artikel h2 { font-size: clamp(2.2rem, 1.5rem + 2.4vw, 3.8rem); } .artikel p { font-size: 1.2rem; } .artikel span { font-weight: 700; text-decoration: underline; color: var(--blau); text-decoration-thickness: 2px; text-underline-offset: .2em; } .artikel:hover h2 { color: var(--blau); }
+  .nach { margin-top: 1rem; } .nach a { font-weight: 700; }
+  @media (min-width: 900px) { .weiter { grid-template-columns: 1.6fr 1fr; } }
 </style>

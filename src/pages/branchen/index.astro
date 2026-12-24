@@ -1,12 +1,33 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import Seitenkopf from '../../components/Seitenkopf.astro';
-import BranchenListe from '../../components/BranchenListe.astro';
+import Reihe from '../../components/Reihe.astro';
+import Legende from '../../components/Legende.astro';
 import Schluss from '../../components/Schluss.astro';
+import { branchen } from '../../data/branchen';
+const farben = ['rosa', 'weiss', 'mint'];
 ---
-<Layout title="Branchen" seitentitel="Wo kleine Betriebe Kunden verlieren, je Branche · Prozessmentor" pfad={[['/branchen/', 'Branchen']]} description="Typische Stellen, an denen Kunden warten oder aufgeben, in Handwerk, Onlineshops, Friseur, Kosmetik und Dienstleistung.">
-  <Seitenkopf titel="Jeder Betrieb hat" betont="seine eigene Lücke." />
-  <div class="wrap unten"><BranchenListe /></div>
+<Layout title="Firmenbeispiele" seitentitel="24 Firmenbeispiele: Abläufe vorher und nachher · Prozessmentor" pfad={[['/branchen/', 'Firmenbeispiele']]} description="24 Abläufe aus zwölf Branchen, jeweils heute und danach: Handwerk, Gastronomie, Praxen, Kanzleien, Onlineshops, Werkstätten und mehr.">
+  <Seitenkopf titel="24 Abläufe, einmal aufgeräumt." text="Zwölf Branchen, je zwei erdachte Beispielbetriebe. Oben der Weg heute, unten der Weg danach." weiter="rosa"><Legende /></Seitenkopf>
+  <ul class="blatt n-blau">
+    {branchen.map((b, i) => (
+      <li class={farben[i % 3]}>
+        <a href={`/branchen/${b.id}/`}>
+          <img src={`/betriebe/${b.id}.webp`} alt="" width="1024" height="1024" loading={i < 2 ? 'eager' : 'lazy'} decoding="async" />
+          <div><h2>{b.name}</h2><p>{b.kurz}</p><div class="r">{b.ablaeufe.map((a) => <div><h3>{a.titel}</h3><Reihe ablauf={a} /></div>)}</div><span class="mehr">Beide Abläufe ansehen</span></div>
+        </a>
+      </li>
+    ))}
+  </ul>
   <Schluss />
 </Layout>
-<style>.unten { padding-bottom: clamp(4rem, 9vw, 8rem); }</style>
+<style>
+  ul { padding: 0; display: grid; } li:last-child { padding-bottom: 2.4rem; } a { color: inherit; text-decoration: none; display: grid; height: 100%; }
+  a > div { display: grid; gap: .8rem; padding: clamp(1.5rem, 4vw, 3.5rem) var(--gutter); align-content: center; }
+  img { width: 100%; height: 100%; max-height: 38rem; object-fit: cover; display: block; }
+  h2 { font-size: clamp(2.4rem, 1.6rem + 2.6vw, 4.4rem); } a:hover h2 { text-decoration: underline; text-decoration-thickness: 5px; text-underline-offset: .12em; }
+  a > div > p { font-size: 1.2rem; font-weight: 550; }
+  .mehr { justify-self: start; margin-top: 1rem; padding-bottom: .2rem; font-weight: 700; border-bottom: 3px solid var(--blau); } a:hover .mehr { background: var(--tinte); color: #fff; border-color: var(--tinte); padding: .2rem .6rem; }
+  .r { display: flex; flex-wrap: wrap; gap: 1.5rem 3rem; margin-top: 1rem; } .r > div { display: grid; gap: .7rem; } h3 { font: 700 1.05rem/1.2 var(--sans); letter-spacing: 0; }
+  @media (min-width: 900px) { a { grid-template-columns: 2fr 3fr; } li:nth-child(even) a { grid-template-columns: 3fr 2fr; } li:nth-child(even) img { order: 2; } img { border-radius: 0 50% 50% 0; } li:nth-child(even) img { border-radius: 50% 0 0 50%; } a > div { padding-inline: clamp(2rem, 6vw, 7rem); } }
+</style>

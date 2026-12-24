@@ -1,0 +1,44 @@
+---
+/** Alle Branchen auf einen Blick. Ein Tipp zeigt den Betrieb und seinen Ablauf. */
+import { branchen } from '../data/branchen';
+import Ablauf from './Ablauf.astro';
+---
+<branchen-wahl>
+  <ul class="chips">{branchen.map((b, i) => <li><a href={`/branchen/${b.id}/`} data-b={b.id} aria-current={i === 0 ? 'true' : undefined}>{b.name}</a></li>)}</ul>
+  <div class="felder">
+    {branchen.map((b, i) => (
+      <div class="feld" id={`feld-${b.id}`} data-feld={b.id} hidden={i > 0}>
+        <div class="bild"><img src={`/betriebe/${b.id}.webp`} alt={`Miniatur: ${b.name}`} width="1024" height="1024" loading="lazy" decoding="async" /></div>
+        <div class="karte"><p class="kurz">{b.kurz}</p><Ablauf ablauf={b.ablaeufe[0]} />
+          <p class="mehr"><a href={`/branchen/${b.id}/`}>Mehr Beispiele: {b.name}</a> <a href={`/wissen/${b.artikel}/`}>Ratgeber lesen</a></p></div>
+      </div>
+    ))}
+  </div>
+</branchen-wahl>
+<script>
+  class BranchenWahl extends HTMLElement {
+    connectedCallback() {
+      const links = [...this.querySelectorAll<HTMLAnchorElement>('[data-b]')], felder = [...this.querySelectorAll<HTMLElement>('[data-feld]')];
+      const liste = this.querySelector('.chips')!;
+      links.forEach((l, n) => { l.setAttribute('role', 'button'); l.removeAttribute('aria-current'); l.setAttribute('aria-pressed', String(n === 0)); l.setAttribute('aria-controls', `feld-${l.dataset.b}`);
+        const zeig = (e: Event) => { e.preventDefault(); links.forEach((x) => x.setAttribute('aria-pressed', String(x === l))); felder.forEach((f) => { f.hidden = f.dataset.feld !== l.dataset.b; }); liste.scrollTo({ left: l.offsetLeft - 20, behavior: 'smooth' }); };
+        l.addEventListener('click', (e) => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) zeig(e); }); l.addEventListener('keydown', (e) => { if (e.key === ' ') zeig(e); }); });
+    }
+  }
+  customElements.define('branchen-wahl', BranchenWahl);
+</script>
+<style>
+  branchen-wahl { display: grid; gap: clamp(1.8rem, 4vw, 3rem); }
+  .chips { display: flex; flex-wrap: wrap; gap: .5rem; position: relative; }
+  .chips a { display: inline-flex; align-items: center; min-height: 46px; padding: .4rem 1.2rem .4rem .9rem; border: 2px solid var(--tinte); border-radius: 3px 99px 99px 3px; color: var(--tinte); font-weight: 700; text-decoration: none; white-space: nowrap; transition: background-color .15s; }
+  .chips a:hover { background: #fff; } .chips a:is([aria-pressed='true'], [aria-current]) { background: var(--tinte); color: #fff; }
+  .feld { display: grid; gap: 2rem; } .feld[hidden] { display: none; }
+  .bild img { display: block; width: 100%; height: auto; border-radius: 0 50% 50% 0; animation: rein .45s var(--ease); }
+  @keyframes rein { from { clip-path: inset(0 100% 0 0); } }
+  .karte { display: grid; gap: 1.8rem; min-width: 0; }
+  .kurz { font-weight: 850; font-stretch: 75%; font-size: clamp(2rem, 1.4rem + 2vw, 3.3rem); line-height: 1; letter-spacing: -.01em; max-width: 22ch; }
+  .mehr { display: flex; flex-wrap: wrap; gap: .3rem 1.8rem; font-weight: 700; } .mehr a { padding-block: .5rem; }
+  @media (max-width: 767px) { .chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--gutter)); padding: 4px var(--gutter); scrollbar-width: none; } .bild { max-width: 19rem; } }
+  @media (min-width: 768px) and (max-width: 1099px) { .feld { grid-template-columns: 15rem minmax(0, 1fr); } .karte :global(li) { width: 25%; } }
+  @media (min-width: 1100px) { .feld { grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr); gap: 3.5rem; align-items: start; } .karte :global(li) { width: 20%; } }
+</style>

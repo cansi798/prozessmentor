@@ -1,27 +1,50 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Film from '../components/Film.astro';
-import Luecke from '../components/Luecke.astro';
+import Held from '../components/Held.astro';
+import Branchenwahl from '../components/Branchenwahl.astro';
+import Legende from '../components/Legende.astro';
+import Leistungsbild from '../components/Leistungsbild.astro';
 import Schritte from '../components/Schritte.astro';
 import Schluss from '../components/Schluss.astro';
+import { leistungen } from '../data/leistungen';
 import { faq } from '../data/fragen-antworten';
 ---
-<Layout title="Prozessmentor" seitentitel="Prozessmentor · Kundenwege vereinfachen für kleine Betriebe" daten={[{ '@type': 'FAQPage', mainEntity: faq.map(([name, text]) => ({ '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text } })) }]} description="Ihre Kunden kommen wieder, wenn der Weg stimmt. Persönliche Begleitung für kleine Betriebe, von der Analyse bis zur Umsetzung.">
-  <Film />
-  <section class="wrap spiel">
-    <h2>Wo rollt Ihr Kunde <em>davon?</em></h2>
-    <Luecke />
-  </section>
-  <section class="hell plan">
-    <div class="wrap">
-      <h2>Drei Griffe. <em>Dann läuft es.</em></h2>
-      <Schritte />
+<Layout title="Prozessmentor" seitentitel="Prozessoptimierung und Digitalisierung für kleine Betriebe · Prozessmentor" daten={[{ '@type': 'FAQPage', mainEntity: faq.map(([name, text]) => ({ '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text } })) }]} description="Schluss mit Zettelwirtschaft. Ich räume Ihre Abläufe auf und digitalisiere, was sich lohnt. Mit 24 Beispielen aus zwölf Branchen.">
+  <Held />
+  <section class="rosa blatt n-weiss" id="beispiele">
+    <div class="wrap stapel">
+      <div class="zeile"><h2>Wo bleibt es bei Ihnen liegen?</h2><Legende /></div>
+      <Branchenwahl />
     </div>
+  </section>
+  <section class="weiss blatt n-mint">
+    <div class="wrap stapel">
+      <h2>Vier Wege, die Zettel loszuwerden.</h2>
+      <ul class="tafeln">
+        {leistungen.map((l) => <li class={`${l.farbe} t-${l.id}`}><a href={`/leistungen/${l.id}/`}><Leistungsbild id={l.id} /><h3>{l.name}</h3><p>{l.kurz}</p></a></li>)}
+      </ul>
+    </div>
+  </section>
+  <section class="mint blatt n-blau">
+    <div class="wrap stapel"><h2>Erst aufräumen. Dann digital.</h2><Schritte /></div>
   </section>
   <Schluss fragen />
 </Layout>
 <style>
-  .spiel { padding-block: clamp(2.5rem, 5vw, 4.5rem); display: grid; gap: 1.5rem; }
-  .plan { padding-block: clamp(3rem, 6vw, 5rem); border-radius: clamp(28px, 4vw, 56px); }
-  .plan h2 { margin-bottom: clamp(2rem, 5vw, 4.5rem); }
+  .stapel { display: grid; gap: clamp(2rem, 4.5vw, 3.8rem); }
+  .zeile { display: grid; gap: 1.2rem; }
+  .tafeln { display: grid; gap: 1rem; }
+  .tafeln a { display: grid; gap: .7rem; height: 100%; align-content: end; padding: clamp(1.3rem, 2.5vw, 2.2rem); color: inherit; text-decoration: none; }
+  .tafeln a:hover h3 { text-decoration: underline; text-decoration-thickness: 4px; text-underline-offset: .15em; }
+  .tafeln h3 { font-size: clamp(2rem, 1.5rem + 1.6vw, 3.1rem); }
+  .tafeln p { font-weight: 500; max-width: 38ch; }
+  .tafeln .weiss { background: var(--hauch); }
+  .tafeln :global(svg) { margin-bottom: .6rem; max-height: 17rem; }
+  li { overflow: hidden; }
+  @media (min-width: 800px) {
+    /* Zwei versetzte Reihen, jede Tafel mit einer eigenen Kante */
+    .tafeln { grid-template-columns: repeat(12, 1fr); }
+    .tafeln li:nth-child(1) { grid-column: span 7; } .tafeln li:nth-child(2) { grid-column: span 5; border-radius: 0 0 9rem 0; }
+    .tafeln li:nth-child(3) { grid-column: span 5; border-radius: 0 0 0 9rem; } .tafeln li:nth-child(3) p, .tafeln li:nth-child(3) h3 { padding-left: 2.6rem; } .tafeln li:nth-child(4) { grid-column: span 7; }
+  }
 </style>

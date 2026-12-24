@@ -1,0 +1,130 @@
+---
+/** Einstieg: Ein Betrieb räumt sich auf, in Dauerschleife. */
+import { stationen } from '../szene/strecke';
+const sprueche = ['Ein Auftrag kommt rein.', 'Viermal bleibt er stehen.', 'Wir sehen hin.', 'Was bremst, fliegt raus.', 'Jetzt läuft er durch.'];
+---
+<section class="held blau blatt n-rosa" data-held>
+  <div class="wrap text">
+    <h1>Schluss mit Zettelwirtschaft.</h1>
+    <div class="neben">
+      <p class="lead">Ich räume Ihre Abläufe auf und digitalisiere, was sich lohnt. Damit Aufträge laufen und Sie Zeit für Ihren Betrieb haben.</p>
+      <div class="actions">
+        <a class="btn btn-main gross" href="/erstgespraech/">Kostenloses Erstgespräch buchen</a>
+      </div>
+    </div>
+  </div>
+  <div class="buehne">
+    <img class="stand" data-stand="heute" src="/szene/heute.webp" width="1600" height="900" fetchpriority="high" alt="Ein kleiner Betrieb als Miniatur: Aufträge laufen über neun Stationen im Zickzack, vier davon sind Uhren und Papierstapel." />
+    <img class="stand" data-stand="danach" src="/szene/danach.webp" width="1600" height="900" loading="lazy" alt="Derselbe Betrieb aufgeräumt: vier Stationen in einer geraden Linie." />
+    <canvas aria-hidden="true"></canvas>
+    <div class="schilder" aria-hidden="true">{stationen.map((s) => <span class={s.bleibt ? 'bleibt' : s.art}>{s.name}</span>)}</div>
+  </div>
+  <div class="wrap fussleiste">
+    <p class="spruch" aria-hidden="true">{sprueche.map((s, i) => <span class:list={{ an: i === 0 }}>{s}</span>)}</p>
+    <p class="sr">{sprueche.join(' ')}</p>
+    <div class="schalter" role="group" aria-label="Betrieb ansehen" data-schalter hidden>
+      <button type="button" data-zu="heute" aria-pressed="true">Heute <b>9</b></button>
+      <button type="button" data-zu="danach" aria-pressed="false">Danach <b>4</b></button>
+    </div>
+  </div>
+</section>
+<script>
+  const held = document.querySelector<HTMLElement>('[data-held]')!;
+  const leinwand = held.querySelector('canvas')!;
+  const schilder = [...held.querySelectorAll<HTMLElement>('.schilder span')];
+  const sprueche = [...held.querySelectorAll<HTMLElement>('.spruch span')];
+  const knoepfe = [...held.querySelectorAll<HTMLButtonElement>('[data-zu]')];
+  const ruhe = document.querySelector<HTMLButtonElement>('[data-ruhe]')!;
+  const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  held.querySelector<HTMLElement>('[data-schalter]')!.hidden = false;
+  const zeige = (stand: string) => { held.dataset.zeigt = stand; knoepfe.forEach((k) => k.setAttribute('aria-pressed', String(k.dataset.zu === stand))); };
+  const sage = (n: number) => sprueche.forEach((s, i) => s.classList.toggle('an', i === n));
+  let springe = (stand: string) => { zeige(stand); sage(stand === 'heute' ? 1 : 4); };
+  knoepfe.forEach((k) => k.addEventListener('click', () => springe(k.dataset.zu!)));
+  zeige('heute');
+  if (ruhig) sage(1);
+
+  async function los() {
+    const [{ gsap }, { betrieb }] = await Promise.all([import('gsap'), import('../szene/betrieb')]);
+    let b: ReturnType<typeof betrieb>;
+    try { b = betrieb(leinwand, schilder); await b.warm(); } catch { return ersatz(); }
+    const L = b.lage;
+    /** Nach einem Klick bleibt der gewählte Stand eine Weile stehen, dann geht die Schleife weiter */
+    let halt = 0;
+    const film = gsap.timeline({ repeat: -1, paused: true })
+      .call(() => { zeige('heute'); sage(halt > 0 ? 1 : 0); }, [], 0.02)
+      .call(() => sage(1), [], 1.8)
+      .call(() => sage(2), [], 4.2).fromTo(L, { blick: 0 }, { blick: 1, duration: 1.5, ease: 'none', immediateRender: false }, 4.2)
+      .call(() => sage(3), [], 5.5).addLabel('raeumen', 5.5)
+      .fromTo(L, { raus: 0 }, { raus: 1, duration: 1.7, ease: 'none', immediateRender: false }, 5.5).set(L, { blick: 0 }, 5.8)
+      .fromTo(L, { ordnung: 0 }, { ordnung: 1, duration: 1.15, ease: 'back.out(1.1)', immediateRender: false }, 6.55)
+      .call(() => { zeige('danach'); sage(4); }, [], 7.3)
+      .to(L, { ordnung: 0, duration: 1.1, ease: 'power2.inOut' }, 12.6).to(L, { raus: 0, duration: 1.2, ease: 'none' }, 12.9)
+      .to({}, { duration: 0.1 }, 14.1);
+    springe = (stand) => { zeige(stand); halt = 12; if (stand === 'heute') sage(1); if (stand === 'danach') film.time(film.time() >= 5.5 && film.time() < 12.6 ? film.time() : 5.5); else if (film.time() >= 5.5 && film.time() < 12.6) film.time(12.6); };
+    let sichtbar = true, angehalten = false, vorher = 0, mx = 0;
+    const lauf = (jetzt: number) => { if (!sichtbar || angehalten || document.hidden) { vorher = 0; return; }
+      const dt = vorher ? Math.min((jetzt - vorher) / 1000, 0.05) : 0.016; vorher = jetzt; const t = film.time(), gewaehlt = held.dataset.zeigt;
+      if (halt > 0 && (gewaehlt === 'heute' ? t > 2 && t < 4.2 : t > 9 && t < 12.6)) halt -= dt; else film.time((t + dt) % film.duration(), false); b.maus(mx, 0); b.bild(dt, jetzt / 1000); requestAnimationFrame(lauf); };
+    const weiter = () => { if (!vorher && sichtbar && !angehalten && !document.hidden) requestAnimationFrame(lauf); };
+    new ResizeObserver(() => { b.groesse(); if (angehalten) b.bild(0, 0); }).observe(leinwand);
+    new IntersectionObserver(([e]) => { sichtbar = e.isIntersecting; weiter(); }).observe(leinwand);
+    document.addEventListener('visibilitychange', weiter);
+    if (matchMedia('(hover: hover)').matches) held.addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth * 2 - 1; });
+    leinwand.addEventListener('webglcontextlost', (e) => { e.preventDefault(); sichtbar = false; held.classList.remove('lebt'); ersatz(); });
+    ruhe.hidden = false; ruhe.addEventListener('click', () => { angehalten = !angehalten; ruhe.textContent = angehalten ? 'Bewegung fortsetzen' : 'Bewegung anhalten'; weiter(); });
+    // Zum Prüfen und für die Standbilder: feste Stelle zeigen
+    held.addEventListener('szene-stelle', (e) => { angehalten = true; const t = (e as CustomEvent<number>).detail; film.time(0); for (let i = 0; i < 80; i++) b.bild(0.05, i * 0.05); film.time(t, false); b.bild(0.016, t); });
+    b.bild(0.016, 0); held.classList.add('lebt'); weiter();
+  }
+  /** Ohne WebGL wechseln die beiden Standbilder */
+  function ersatz() { let n = 0; setInterval(() => { n = 1 - n; zeige(n ? 'danach' : 'heute'); sage(n ? 4 : 1); }, 5000); }
+  const start = () => ('requestIdleCallback' in window ? requestIdleCallback(() => los(), { timeout: 1200 }) : setTimeout(los, 200));
+  if (!ruhig) document.readyState === 'complete' ? start() : addEventListener('load', start, { once: true });
+</script>
+<style>
+  .held { padding-block: 0 2.6rem; display: grid; grid-template-rows: auto 1fr auto; min-height: calc(100svh - 72px); overflow: hidden; }
+  .text { position: relative; z-index: 2; padding-top: clamp(1rem, 2.5vw, 2.2rem); display: grid; gap: 1.4rem; }
+  h1 { font-size: clamp(3.1rem, 14.6vw, 5.6rem); }
+  .gross { white-space: nowrap; }
+  .neben { display: grid; gap: 1.2rem; justify-items: start; }
+  .lead { max-width: 34ch; }
+  .buehne { position: relative; min-height: 20rem; }
+  .buehne canvas, .stand { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .stand { object-fit: contain; opacity: 0; transition: opacity .5s; }
+  .held:not(.lebt)[data-zeigt='danach'] [data-stand='danach'], .held:not(.lebt):not([data-zeigt='danach']) [data-stand='heute'] { opacity: 1; }
+  canvas { opacity: 0; } .lebt canvas { opacity: 1; }
+  .schilder { position: absolute; inset: 0; pointer-events: none; opacity: 0; } .lebt .schilder { opacity: 1; }
+  .schilder span { position: absolute; left: 0; top: 0; padding: .3rem .6rem .32rem; background: var(--tinte); color: #fff; font: 700 .95rem/1.1 var(--sans); white-space: nowrap; will-change: transform; }
+  .schilder .bleibt { background: #fff; color: var(--tinte); }
+  .schilder .warten { background: var(--koralle); color: var(--tinte); border-radius: 0 99px 99px 0; padding-right: .9rem; }
+  .schilder .liegen { background: var(--rosa); color: var(--tinte); }
+  .fussleiste { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 1rem 2rem; padding-bottom: .4rem; }
+  .spruch { display: grid; font-size: clamp(1.5rem, 1rem + 1.9vw, 2.8rem); font-weight: 850; font-stretch: 75%; line-height: 1; letter-spacing: -.01em; }
+  .spruch span { grid-area: 1 / 1; visibility: hidden; clip-path: inset(0 100% 0 0); }
+  .spruch .an { visibility: visible; clip-path: inset(0 -5% -10% 0); transition: clip-path .4s var(--ease); }
+  .schalter { display: flex; flex: none; border: 2px solid #fff; border-radius: 4px 999px 999px 4px; overflow: hidden; }
+  .schalter button { min-height: 50px; padding: 0 1rem; border: 0; background: none; color: #fff; font: 700 1rem var(--sans); cursor: pointer; }
+  .schalter button:last-child { padding-right: 1.5rem; }
+  .schalter b { font-weight: 850; font-stretch: 75%; font-size: 1.5rem; margin-left: .3rem; vertical-align: -.1em; }
+  .schalter [aria-pressed='true'] { background: #fff; color: var(--tinte); }
+  .schalter button:focus-visible { outline-offset: -6px; outline-color: currentColor; }
+  @media (max-width: 767px) {
+    .schilder span { font-size: .8rem; padding: .22rem .42rem; }
+    .fussleiste { flex-direction: column; align-items: flex-start; }
+    .neben .gross { width: 100%; padding-inline: 1rem 1.6rem; font-size: 1.1rem; min-height: 60px; }
+  }
+  @media (min-width: 768px) {
+    .neben { grid-template-columns: 1fr auto; align-items: center; gap: 2rem; }
+    .buehne { min-height: 25rem; margin-top: .8rem; }
+  }
+  @media (min-width: 900px) {
+    /* Überschrift über die ganze Breite, die Szene rückt darunter ins Bild */
+    h1 { font-size: min(8.7vw, 7.9rem); white-space: nowrap; }
+  }
+  @media (min-width: 1280px) {
+    .neben { grid-template-columns: none; gap: 1.2rem; }
+    .neben { position: absolute; top: 100%; left: var(--gutter); max-width: 27rem; padding-top: 1.4rem; }
+    .buehne { min-height: 26rem; margin-block: -1rem -3.5rem; } .buehne canvas, .schilder, .stand { left: max(36%, calc(50% - 13rem)); width: calc(100% - max(36%, calc(50% - 13rem))); right: auto; }
+  }
+</style>

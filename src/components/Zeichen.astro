@@ -1,0 +1,12 @@
+---
+import type { Zeichen } from '../data/branchen';
+interface Props { art: Zeichen; class?: string }
+const { art, class: klasse } = Astro.props;
+---
+<svg class:list={['z', art, klasse]} viewBox="0 0 48 48" aria-hidden="true">
+  {art === 'tun' && <circle cx="24" cy="24" r="22" fill="var(--tun, #2437e6)" />}
+  {art === 'weg' && <path d="M2 15h22V3l22 21-22 21V33H2z" fill="var(--weg, #12143f)" />}
+  {art === 'pruefen' && <rect x="4" y="4" width="40" height="40" fill="#12905a" />}
+  {art === 'warten' && <path d="M6 2h16a22 22 0 0 1 0 44H6z" fill="#ff5c49" />}
+  {art === 'liegen' && <path d="M24 3 47 44H1z" fill="#d1236b" />}
+</svg>

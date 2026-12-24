@@ -1,0 +1,95 @@
+---
+/** Ablaufkarte: Der Weg eines Auftrags in den fünf Zeichen. Auf Knopfdruck fällt weg, was bremst. */
+import type { Ablauf } from '../data/branchen';
+import { zaehle, zeichenName } from '../data/branchen';
+import Zeichen from './Zeichen.astro';
+interface Props { ablauf: Ablauf; ebene?: 'h2' | 'h3' }
+const { ablauf: a, ebene: H = 'h3' } = Astro.props;
+const z = zaehle(a);
+---
+<ablauf-karte data-stand="beide" data-vorher={z.vorher} data-nachher={z.nachher} data-halt-vorher={z.haltVorher} data-halt-nachher={z.haltNachher}>
+  <div class="kopfzeile">
+    <div><H>{a.titel}</H><p class="beispielhinweis">Beispielbetrieb: {a.betrieb}</p></div>
+    <p class="zahl"><b data-zahl>{z.vorher}</b><span data-zahltext>Schritte heute, {z.haltVorher}-mal Stillstand. Danach {z.nachher} Schritte.</span></p>
+  </div>
+  <ol>
+    {a.schritte.map(([art, text, neu]) => (
+      <li data-los={neu === 0 ? 'weg' : neu ? 'neu' : 'bleibt'}>
+        <span class="alt"><Zeichen art={art} /><span class="t"><span class="sr">{zeichenName[art]}: </span>{text}</span></span>
+        {neu === 0 && <small>entfällt</small>}
+        {!!neu && <span class="neu"><Zeichen art={neu[0]} /><span class="t"><span class="sr">Neu, {zeichenName[neu[0]]}: </span>{neu[1]}</span></span>}
+      </li>
+    ))}
+  </ol>
+  <div class="unten">
+    <button type="button" class="btn btn-tinte" data-raeumen hidden>Ablauf aufräumen</button>
+    <p class="hebel"><strong>Der Hebel:</strong> {a.hebel}</p>
+  </div>
+</ablauf-karte>
+<script>
+  import { gsap } from 'gsap';
+  import { Flip } from 'gsap/Flip';
+  gsap.registerPlugin(Flip);
+  const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  class AblaufKarte extends HTMLElement {
+    connectedCallback() {
+      const knopf = this.querySelector<HTMLButtonElement>('[data-raeumen]')!, zahl = this.querySelector<HTMLElement>('[data-zahl]')!, text = this.querySelector<HTMLElement>('[data-zahltext]')!;
+      const li = [...this.querySelectorAll<HTMLElement>('li')], d = this.dataset;
+      const beschrifte = () => {
+        const nach = d.stand === 'danach', h = nach ? d.haltNachher : d.haltVorher;
+        zahl.textContent = (nach ? d.nachher : d.vorher)!;
+        text.textContent = `Schritte ${nach ? 'danach' : 'heute'}, ${h === '0' ? 'kein Stillstand' : h === '1' ? 'einmal Stillstand' : `${h}-mal Stillstand`}`;
+        knopf.textContent = nach ? 'Zurück zu heute' : 'Ablauf aufräumen';
+      };
+      text.setAttribute('role', 'status'); d.stand = 'heute'; beschrifte(); knopf.hidden = false;
+      let laeuft = false;
+      knopf.addEventListener('click', () => {
+        if (laeuft) return;
+        const ziel = d.stand === 'heute' ? 'danach' : 'heute', weg = li.filter((e) => e.dataset.los === 'weg');
+        const wechsel = () => {
+          const lage = Flip.getState(li); d.stand = ziel; beschrifte(); gsap.set(weg, { clearProps: 'all' });
+          if (ruhig) { laeuft = false; return; }
+          Flip.from(lage, { duration: 0.55, ease: 'back.out(1.2)', stagger: 0.03, absolute: false, onComplete: () => { laeuft = false; }, onEnter: (e) => gsap.from(e, { opacity: 0, scale: 0.4, duration: 0.35, stagger: 0.04 }) });
+          const neu = li.filter((e) => e.dataset.los === 'neu').map((e) => e.querySelector(ziel === 'danach' ? '.neu svg' : '.alt svg'));
+          gsap.from(neu, { rotation: -120, scale: 0.3, duration: 0.5, ease: 'back.out(1.6)', stagger: 0.05, clearProps: 'all' });
+        };
+        laeuft = true;
+        if (ruhig || ziel === 'heute' || !weg.length) wechsel();
+        else gsap.to(weg, { y: 150, rotation: (i) => (i % 2 ? 50 : -50), opacity: 0, duration: 0.45, ease: 'power2.in', stagger: 0.07, onComplete: wechsel });
+      });
+    }
+  }
+  customElements.define('ablauf-karte', AblaufKarte);
+</script>
+<style>
+  ablauf-karte { display: grid; gap: clamp(1.4rem, 3vw, 2.4rem); }
+  .kopfzeile { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1rem 3rem; }
+  .kopfzeile > div { display: grid; gap: .3rem; }
+  .zahl { display: flex; align-items: center; gap: .8rem; max-width: 19rem; line-height: 1.25; font-weight: 600; }
+  .zahl b { font-size: 4.6rem; line-height: .8; font-weight: 850; font-stretch: 75%; min-width: 1ch; font-variant-numeric: tabular-nums; }
+  ol { display: flex; flex-wrap: wrap; row-gap: 1.8rem; }
+  li { position: relative; flex: 0 0 auto; width: clamp(7.4rem, 11.1%, 10rem); min-width: 7.4rem; }
+  /* Verbindungslinie auf Höhe der Zeichenmitte */
+  li::before { content: ''; position: absolute; left: 0; right: 0; top: 29px; height: 4px; background: var(--ink); }
+  li:last-child::before { right: auto; width: 30px; }
+  .alt, .neu { position: relative; display: grid; gap: .7rem; padding-right: .8rem; }
+  li :global(svg) { width: 62px; height: 62px; display: block; overflow: visible; }
+  .t { font-weight: 650; line-height: 1.2; font-size: 1rem; hyphens: auto; }
+  small { font-size: .9rem; }
+  /* Ohne Skript stehen beide Stände da */
+  [data-stand='beide'] [data-los='weg'] .t, [data-stand='beide'] [data-los='neu'] .alt .t { text-decoration: line-through; }
+  [data-stand='beide'] .neu { margin-top: .8rem; } [data-stand='beide'] .neu :global(svg) { width: 34px; height: 34px; }
+  [data-stand='heute'] :is(small, .neu), [data-stand='danach'] :is([data-los='weg'], [data-los='neu'] .alt) { display: none; }
+  .unten { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; }
+  .btn { min-width: 13.5rem; }
+  @media (max-width: 767px) {
+    ol { flex-direction: column; row-gap: 0; }
+    li { width: 100%; min-height: 60px; }
+    li::before, li:last-child::before { left: 21px; right: auto; top: 0; width: 4px; height: 100%; }
+    li:first-child::before { top: 22px; } li:last-child::before { height: 22px; }
+    .alt, .neu { grid-template-columns: 46px 1fr; align-items: center; padding: 0 0 14px; gap: 1rem; }
+    li :global(svg) { width: 46px; height: 46px; } .t { font-size: 1.08rem; }
+    small { display: block; margin: -.6rem 0 .8rem 62px; }
+    .btn { width: 100%; }
+  }
+</style>

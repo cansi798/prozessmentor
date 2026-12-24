@@ -1,15 +1,29 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import Seitenkopf from '../../components/Seitenkopf.astro';
+import Schluss from '../../components/Schluss.astro';
+import { getCollection } from 'astro:content';
+import { branchen } from '../../data/branchen';
+const rang = (id: string) => { const n = branchen.findIndex((b) => b.id === id); return n < 0 ? 99 : n; };
+const alle = (await getCollection('wissen')).sort((a, b) => rang(a.data.branche) - rang(b.data.branche));
+const farben = ['rosa', 'weiss', 'mint', 'blau'];
 ---
-<Layout title="Wissen & Impulse" seitentitel="Leitfäden: Kunden im Kleinbetrieb halten · Prozessmentor" pfad={[['/wissen/', 'Wissen & Impulse']]} description="Praktische Leitfäden für kleine Betriebe, die ihren Kunden das Wiederkommen erleichtern wollen.">
-  <Seitenkopf titel="Kleine Tests," betont="klare Antworten." />
-  <div class="wrap">
-    <a href="/wissen/selbsttest-kundenanfrage/"><h2>Fragen Sie bei sich selbst an</h2><p>Ein Leitfaden, mit dem Sie Ihre eigene Kundenanfrage testen.</p></a>
-  </div>
+<Layout title="Wissen" seitentitel="Ratgeber: Abläufe und Digitalisierung nach Branche · Prozessmentor" pfad={[['/wissen/', 'Wissen']]} description="Ratgeber für kleine Betriebe, nach Branchen sortiert: Abläufe vereinfachen, sinnvoll digitalisieren, Pflichten kennen. Mit Quellen und Beispielen.">
+  <Seitenkopf titel="Fünf Minuten lesen. Morgen anfangen." text="Ein Ratgeber für jede Branche, mit Beispielablauf, drei Sofortschritten und Quellen." weiter="weiss" />
+  <h2 class="sr">Alle Ratgeber</h2>
+  <ul class="blatt n-blau">
+    {alle.map((e, i) => { const b = branchen.find((x) => x.id === e.data.branche); return (
+      <li class={b ? farben[(i + Math.floor(i / 4)) % 4] : 'mint'}><a href={`/wissen/${e.id}/`}>
+        <img src={`/betriebe/${b?.id ?? 'zettelberg'}.webp`} alt="" width="1024" height="1024" loading={i < 2 ? 'eager' : 'lazy'} decoding="async" />
+        <div><p>{b?.name ?? 'Für alle Branchen'}</p><h3>{e.data.titel}</h3></div></a></li>); })}
+  </ul>
+  <Schluss />
 </Layout>
 <style>
-  .wrap { padding-bottom: clamp(4rem, 9vw, 8rem); }
-  a { display: grid; gap: .5rem; padding-block: 2rem; border-block: 1px solid var(--line); color: var(--ink); text-decoration: none; }
-  a:hover h2 { color: var(--petrol); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .2em; }
+  ul { padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); } a { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 1.2rem; align-items: center; height: 100%; padding: 1.4rem var(--gutter); color: inherit; text-decoration: none; }
+  img { width: 100%; height: auto; display: block; border-radius: 0 50% 50% 0; } li:nth-child(3n) img { border-radius: 50%; } li:nth-child(3n + 1) img { border-radius: 0; }
+  p { font-weight: 600; } h3 { font-size: clamp(1.7rem, 1.3rem + 1.4vw, 2.6rem); margin-top: .4rem; hyphens: auto; } a:hover h3 { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .15em; }
+  li:last-child a { padding-bottom: 3.2rem; }
+  @media (min-width: 760px) { ul { grid-template-columns: 1fr 1fr; } li:last-child { grid-column: span 2; } a { grid-template-columns: 1fr; align-content: space-between; gap: 2rem; padding: 2.4rem clamp(1.5rem, 3vw, 3rem); } img { width: 70%; } }
+  @media (min-width: 1200px) { ul { grid-template-columns: repeat(4, 1fr); } li:first-child { grid-column: span 2; } li:first-child a { grid-template-columns: 1fr 1fr; align-content: end; } li:first-child img { width: 100%; } li:first-child h3 { font-size: 3.4rem; } li:last-child { grid-column: span 3; } li:last-child a { grid-template-columns: 1fr 2fr; align-content: center; } li:last-child img { width: 100%; } li:last-child h3 { font-size: 3.4rem; } }
 </style>

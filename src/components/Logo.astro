@@ -1,20 +1,19 @@
 ---
-/** Das P ist ein Kundenweg: Er führt hinaus, macht einen Bogen und kommt zurück. Der Punkt ist der Kunde. */
+/** Das P aus drei Zeichen der Prozessanalyse: prüfen, warten und der gelbe Auftrag. Beim Laden setzt es sich zusammen. */
 ---
-<svg class="zeichen" width="36" height="36" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-  <path pathLength="100" d="M16.5 60V25.5A17.5 17.5 0 1 1 38.5 42.6" stroke="var(--zeichen, var(--petrol))" stroke-width="12" />
-  <circle cx="30" cy="43.4" r="6.8" />
+<svg class="zeichen" width="39" height="43" viewBox="4 1 56 62" aria-hidden="true">
+  <rect class="a" x="6" y="2" width="22" height="38" fill="var(--z1, #fff)" />
+  <path class="b" d="M30 2h9a19 19 0 0 1 0 38h-9z" fill="var(--z2, #ffbfd3)" />
+  <rect class="c" x="6" y="42" width="22" height="20" fill="#ffdd33" />
 </svg>
 <span>Prozessmentor</span>
 <style>
-  span { font-weight: 700; font-size: 1.25rem; letter-spacing: -.035em; margin-left: .45rem; }
-  .zeichen { overflow: visible; }
-  path { stroke-dasharray: 100; animation: weg .9s var(--ease) both; transition: stroke .5s; }
-  circle { fill: #f0a93a; animation: heim .5s .75s cubic-bezier(.3, 1.6, .5, 1) both; transform-origin: 30px 43px; }
-  :global(.marke:hover) path { animation-name: weg2; }
-  :global(.marke:hover) circle { animation-name: heim2; }
-  @keyframes weg { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
-  @keyframes weg2 { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
-  @keyframes heim { from { transform: translateX(14px) scale(0); } to { transform: none; } }
-  @keyframes heim2 { from { transform: translateX(14px) scale(0); } to { transform: none; } }
+  span { font-weight: 850; font-stretch: 75%; font-size: 1.8rem; letter-spacing: -.02em; margin-left: .55rem; line-height: 1; }
+  .zeichen { overflow: visible; flex: none; }
+  .zeichen > * { animation: setzen .6s var(--plopp) both; transform-box: fill-box; transform-origin: center; }
+  .b { --x: 30px; --r: 120deg; animation-delay: .1s; } .c { --y: 24px; --r: -90deg; animation-delay: .25s; } .a { --y: -18px; }
+  @media (max-width: 359px) { span { font-size: 1.5rem; } }
+  @keyframes setzen { from { opacity: 0; transform: translate(var(--x, 0), var(--y, 0)) rotate(var(--r, 0)); } }
+  :global(.marke:hover) .b { animation: dreh .5s var(--plopp); }
+  @keyframes dreh { from { transform: rotate(-180deg); } }
 </style>

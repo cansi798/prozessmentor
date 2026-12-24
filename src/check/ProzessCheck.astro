@@ -3,6 +3,7 @@ import { branchen } from '../data/branchen';
 import { site } from '../data/site';
 import { antwortoptionen } from './auswertung';
 import { bereiche } from './fragen';
+import Zeichen from '../components/Zeichen.astro';
 
 const berichtEndpunkt = site.berichtEndpunkt.trim();
 ---
@@ -14,15 +15,16 @@ const berichtEndpunkt = site.berichtEndpunkt.trim();
   </noscript>
 
   <section data-auswahl hidden>
-    <h2 tabindex="-1">In welcher Branche <em>arbeiten Sie?</em></h2>
-    <p class="intro">Zehn Fragen zeigen Ihnen, wo Sie es Ihren Kunden leichter machen können. Der Check dauert etwa drei Minuten.</p>
+    <h2 tabindex="-1">In welcher Branche arbeiten Sie?</h2>
+    <p class="intro">Zehn Fragen zeigen Ihnen, wo in Ihrem Betrieb etwas wartet oder liegen bleibt. Tippen Sie auf Ihre Branche, dann geht es los.</p>
     <form data-branchenwahl class="branchenwahl">
-      <label for="check-branche">Ihre Branche</label>
-      <select id="check-branche" required>
-        <option value="">Bitte wählen</option>
-        {branchen.map(({ id, name }) => <option value={id}>{name}</option>)}
-        <option value="andere">Andere</option>
-      </select>
+      <fieldset>
+        <legend class="sr">Ihre Branche</legend>
+        <div class="wahl">
+          {branchen.map(({ id, name }) => <label><input type="radio" name="branche" value={id} required /><img src={`/betriebe/${id}.webp`} alt="" width="1024" height="1024" loading="lazy" /><span>{name}</span></label>)}
+          <label class="andere"><input type="radio" name="branche" value="andere" required /><i>{(['tun', 'weg', 'pruefen', 'warten', 'liegen'] as const).map((art) => <Zeichen art={art} />)}</i><span>Andere Branche</span></label>
+        </div>
+      </fieldset>
       <div class="actions"><button class="btn tat" type="submit">Check starten</button></div>
     </form>
   </section>
@@ -65,7 +67,8 @@ const berichtEndpunkt = site.berichtEndpunkt.trim();
   </section>
 
   <section data-ergebnis hidden>
-    <h2 tabindex="-1">Ihr Ergebnis <em>im Überblick</em></h2>
+    <h2 tabindex="-1">Ihr Ergebnis</h2>
+    <p class="branchenname" data-branchenname></p>
     <p class="intro">Eine Orientierung auf Basis Ihrer Antworten.</p>
     <dl class="ergebnisliste">
       {bereiche.map((bereich) => (
@@ -76,11 +79,15 @@ const berichtEndpunkt = site.berichtEndpunkt.trim();
       ))}
     </dl>
     <div class="empfehlung">
-      <h3>Ihr erster Schritt</h3>
+      <h3 data-empfehlung-bereich>Ihr erster Schritt</h3>
       <p data-empfehlung></p>
     </div>
     <div class="actions erstgespraech">
       <a href="/erstgespraech/" class="btn btn-main">Kostenloses Erstgespräch buchen</a>
+    </div>
+
+    <div class="mehr" data-mehr hidden>
+      {branchen.map((b) => <p data-fuer={b.id} hidden>Passend dazu: <a href={`/branchen/${b.id}/`}>zwei Beispielabläufe</a> und <a href={`/wissen/${b.artikel}/`}>der Ratgeber für {b.name}</a></p>)}
     </div>
 
     <section class="bericht" aria-labelledby="check-bericht-titel" hidden={!berichtEndpunkt}>
@@ -99,6 +106,7 @@ const berichtEndpunkt = site.berichtEndpunkt.trim();
       </form>
     </section>
     <div class="actions ergebnis-aktionen">
+      <button type="button" class="btn btn-ghost" data-drucken>Ergebnis drucken</button>
       <button type="button" class="btn btn-ghost" data-bearbeiten>Letzte Antwort ändern</button>
       <button type="button" class="btn btn-ghost" data-neustart>Check neu starten</button>
     </div>
@@ -119,13 +127,13 @@ const berichtEndpunkt = site.berichtEndpunkt.trim();
       const auswahl = element('[data-auswahl]');
       const fragenansicht = element('[data-fragen]');
       const ergebnisansicht = element('[data-ergebnis]');
-      const select = element<HTMLSelectElement>('#check-branche');
+      const branchenfelder = [...this.querySelectorAll<HTMLInputElement>('input[name=branche]')];
       const frage = element('[data-fragetext]');
       const progress = element<HTMLProgressElement>('progress');
       const weiter = element<HTMLButtonElement>('[data-weiter]');
       const zurueck = element<HTMLButtonElement>('[data-zurueck]');
       const antwortfehler = element('#check-antwort-fehler');
-      const radios = [...this.querySelectorAll<HTMLInputElement>('input[type=radio]')];
+      const radios = [...this.querySelectorAll<HTMLInputElement>('[data-antwort] input[type=radio]')];
       const bereichsstand = [...this.querySelectorAll<HTMLElement>('[data-bereichstand]')];
       const status = [...this.querySelectorAll<HTMLElement>('[data-status]')];
       const punkte = [...this.querySelectorAll<HTMLElement>('dd [data-punkte]')];
@@ -151,7 +159,7 @@ const berichtEndpunkt = site.berichtEndpunkt.trim();
       versandAus.hidden = Boolean(endpunkt);
 
       const vorauswahl = new URLSearchParams(window.location.search).get('branche');
-      select.value = istBranche(vorauswahl) ? vorauswahl : '';
+      for (const feld of branchenfelder) feld.checked = feld.value === vorauswahl;
       auswahl.hidden = false;
 
       const antwortenJeBranche = new Map<CheckBranche, (Antwort | undefined)[]>();
@@ -164,7 +172,8 @@ const berichtEndpunkt = site.berichtEndpunkt.trim();
         for (const abschnitt of [auswahl, fragenansicht, ergebnisansicht]) {
           abschnitt.hidden = abschnitt !== ansicht;
         }
-        ansicht.querySelector('h2')?.focus();
+        ansicht.querySelector('h2')?.focus({ preventScroll: true });
+        window.scrollTo({ top: 0, behavior: 'instant' });
       }
 
       function antwortfehlerSetzen(text: string) {
@@ -215,6 +224,7 @@ const berichtEndpunkt = site.berichtEndpunkt.trim();
           punkte[position].textContent = `${bereich.punkte} von 4 Punkten`;
         });
         element('[data-empfehlung]').textContent = ergebnis.ersterSchritt;
+        element('[data-empfehlung-bereich]').textContent = ergebnis.ersterBereich ? `Ihr erster Schritt: ${ergebnis.ersterBereich}` : 'Ihr erster Schritt';
         ansichtZeigen(ergebnisansicht);
       }
 
@@ -230,13 +240,21 @@ const berichtEndpunkt = site.berichtEndpunkt.trim();
 
       element('[data-branchenwahl]').addEventListener('submit', (event) => {
         event.preventDefault();
-        if (!istBranche(select.value)) return;
-        branche = select.value;
+        const wahl = branchenfelder.find((feld) => feld.checked)?.value;
+        if (!wahl) return;
+        branche = istBranche(wahl) ? wahl : 'andere';
+        element('[data-branchenname]').textContent = branchenfelder.find((feld) => feld.checked)!.closest('label')!.innerText.trim();
+        const mehr = element('[data-mehr]');
+        mehr.hidden = wahl === 'andere';
+        mehr.querySelectorAll<HTMLElement>('[data-fuer]').forEach((eintrag) => { eintrag.hidden = eintrag.dataset.fuer !== wahl; });
         antworten = antwortenJeBranche.get(branche) ?? Array(fragenkatalog[branche].length).fill(undefined);
         antwortenJeBranche.set(branche, antworten);
         index = 0;
         frageZeigen();
       });
+
+      // Antippen startet sofort. Mit der Tastatur (detail 0) wählt man in Ruhe und startet über den Knopf.
+      for (const feld of branchenfelder) feld.addEventListener('click', (event) => { if (event.detail > 0) feld.form!.requestSubmit(); });
 
       for (const [position, radio] of radios.entries()) {
         radio.addEventListener('change', () => {
@@ -271,6 +289,8 @@ const berichtEndpunkt = site.berichtEndpunkt.trim();
           frageZeigen();
         }
       });
+
+      element('[data-drucken]').addEventListener('click', () => window.print());
 
       element('[data-bearbeiten]').addEventListener('click', () => {
         versandZuruecksetzen();
@@ -373,6 +393,23 @@ const berichtEndpunkt = site.berichtEndpunkt.trim();
   .tat { background: var(--ink); color: var(--paper); }
   .tat:hover { background: var(--petrol-dark); }
   .branchenwahl { margin-block-start: 2rem; }
+  [data-auswahl] { max-width: none; }
+  .wahl { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.2rem), 1fr)); gap: .6rem; }
+  .wahl label { position: relative; display: grid; align-content: start; gap: .5rem; padding: .5rem .5rem .8rem; background: #fff; font-weight: 700; line-height: 1.15; cursor: pointer; hyphens: auto; }
+  .wahl img { width: 100%; height: auto; display: block; border-radius: 0 50% 50% 0; }
+  .wahl input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; margin: 0; }
+  .wahl label:hover { background: var(--mint); } .wahl label:has(:checked) { background: var(--tinte); color: #fff; }
+  .wahl label:has(:focus-visible) { outline: 3px solid var(--blau); outline-offset: 3px; }
+  .branchenwahl:not(:has(:checked)) .actions { display: none; }
+  .wahl .andere { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.4rem; padding: 1.1rem; font-size: 1.15rem; }
+  .andere i { display: flex; gap: .5rem; } .andere :global(svg) { width: 1.9rem; }
+  .andere:has(:checked) { --weg: #fff; }
+  .branchenname { font-weight: 700; font-size: 1.3rem; margin-top: .4rem; }
+  @media print {
+    :global(.kopf), :global(.fuss), :global(.blatt::after), .actions, .mehr, .bericht { display: none !important; }
+    :global(.rosa) { background: #fff !important; } .balken i { border: 1px solid var(--tinte); print-color-adjust: exact; } .empfehlung { border: 2px solid var(--tinte); }
+  }
+  .mehr { margin-block: 1rem; font-weight: 600; } .mehr a { display: inline-block; padding-block: .3rem; }
   form > label {
     display: block;
     font-weight: 650;
@@ -384,8 +421,8 @@ const berichtEndpunkt = site.berichtEndpunkt.trim();
     min-height: 52px;
     padding: .65rem .85rem;
     border: 1px solid var(--ink-soft);
-    border-radius: .45rem;
-    background: var(--paper);
+    border-radius: 0;
+    background: #fff;
     color: var(--ink);
     font: inherit;
   }
@@ -406,16 +443,16 @@ const berichtEndpunkt = site.berichtEndpunkt.trim();
   progress {
     display: block;
     width: 100%;
-    height: .3rem;
+    height: 1.1rem;
     margin-block: .55rem 1.8rem;
     border: 0;
-    border-radius: .3rem;
+    border-radius: 0;
     background: var(--paper-2);
     accent-color: var(--petrol);
   }
-  progress::-webkit-progress-bar { background: var(--paper-2); border-radius: .3rem; }
-  progress::-webkit-progress-value { background: var(--petrol); border-radius: .3rem; }
-  progress::-moz-progress-bar { background: var(--petrol); border-radius: .3rem; }
+  progress::-webkit-progress-bar { background: #fff; border-radius: 0; }
+  progress::-webkit-progress-value { background: var(--petrol); border-radius: 0; }
+  progress::-moz-progress-bar { background: var(--petrol); border-radius: 0; }
   fieldset {
     padding: 0;
     margin: 0;
@@ -423,14 +460,15 @@ const berichtEndpunkt = site.berichtEndpunkt.trim();
     min-inline-size: 0;
   }
   legend { padding: 0; max-width: 100%; }
-  .antworten { margin-block-start: 1.5rem; border-top: 1px solid var(--ink-soft); }
+  .antworten { margin-block-start: 1.5rem; border-top: 3px solid var(--ink); }
   .antwort {
     display: flex;
     align-items: center;
     gap: .8rem;
-    min-height: 56px;
+    min-height: 68px;
+    font-size: 1.25rem;
     padding: .55rem .75rem;
-    border-bottom: 1px solid var(--ink-soft);
+    border-bottom: 3px solid var(--ink);
     cursor: pointer;
     transition: background-color .18s ease;
   }
@@ -466,7 +504,7 @@ const berichtEndpunkt = site.berichtEndpunkt.trim();
   }
   .bericht[hidden] { display: none; }
   .balken { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; flex: 1 1 100%; }
-  .balken i { height: 16px; border-radius: 5px; background: var(--line); }
+  .balken i { height: 26px; border-radius: 0; background: #fff; }
   [data-punkte='1'] i:nth-child(-n + 1), [data-punkte='2'] i:nth-child(-n + 2), [data-punkte='3'] i:nth-child(-n + 3), [data-punkte='4'] i { background: var(--petrol); }
   [data-punkte='1'] i:first-child { background: var(--danger); }
   [data-punkte='0'] [data-status], [data-punkte='1'] [data-status] { color: var(--danger); }
@@ -481,8 +519,10 @@ const berichtEndpunkt = site.berichtEndpunkt.trim();
   }
   .punkte { color: var(--ink-soft); font-size: .9em; align-self: center; }
   .empfehlung {
-    border-left: 3px solid var(--petrol);
-    padding: .7rem 0 .7rem 1rem;
+    background: #fff;
+    border-radius: 0 6rem 6rem 0;
+    padding: 1.6rem 4rem 1.8rem 1.6rem;
+    font-size: 1.2rem;
   }
   .empfehlung p, .bericht p:not(:empty) { margin-block-start: .55rem; }
   .erstgespraech { margin-block: 1.35rem 2rem; }

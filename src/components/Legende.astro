@@ -1,0 +1,9 @@
+---
+import Zeichen from './Zeichen.astro';
+import { zeichenName, type Zeichen as Z } from '../data/branchen';
+---
+<ul class="legende" aria-label="Bedeutung der Zeichen">{(Object.keys(zeichenName) as Z[]).map((z) => <li><Zeichen art={z} />{zeichenName[z]}</li>)}</ul>
+<style>
+  .legende { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; font-weight: 600; font-size: 1rem; }
+  li { display: flex; align-items: center; gap: .5rem; } li :global(svg) { width: 20px; height: 20px; }
+</style>

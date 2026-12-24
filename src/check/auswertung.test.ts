@@ -27,6 +27,16 @@ describe('Auswertung', () => {
     expect(auswerten(fragen, antworten)?.ersterSchritt).toBe(fragen[3].schritt);
   });
 
+  it('nimmt den ersten Schritt aus dem schwächsten Bereich', () => {
+    const antworten = alleJa();
+    antworten[1] = 'nein';
+    antworten[8] = 'nein';
+    antworten[9] = 'teilweise';
+    const ergebnis = auswerten(fragen, antworten);
+    expect(ergebnis?.ersterBereich).toBe('Digitalisierung');
+    expect(ergebnis?.ersterSchritt).toBe(fragen[8].schritt);
+  });
+
   it('empfiehlt bei voller Punktzahl einen Praxistest', () => {
     const ergebnis = auswerten(fragen, alleJa());
     expect(ergebnis?.ersterSchritt).toBe(praxistest);
@@ -52,8 +62,11 @@ describe('Auswertung', () => {
   });
 });
 
-it('enthält für jede Branche zwei vollständige Fragen pro Bereich in der Reihenfolge der Kundenreise', () => {
-  expect(Object.keys(fragenkatalog)).toEqual([...branchen.map(({ id }) => id), 'andere']);
+it('enthält je Katalog zwei vollständige Fragen pro Bereich in der Reihenfolge der Kundenreise', () => {
+  // Branchen ohne eigenen Katalog bekommen „andere“, jeder Katalog muss zu einer echten Branche gehören
+  const ids = [...branchen.map(({ id }) => id), 'andere'];
+  expect(fragenkatalog).toHaveProperty('andere');
+  for (const id of Object.keys(fragenkatalog)) expect(ids).toContain(id);
   for (const katalog of Object.values(fragenkatalog)) {
     expect(katalog.map(({ bereich }) => bereich)).toEqual(bereiche.flatMap((bereich) => [bereich, bereich]));
     expect(new Set(katalog.map(({ text }) => text)).size).toBe(10);

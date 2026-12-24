@@ -1,0 +1,51 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Seitenkopf from '../../components/Seitenkopf.astro';
+import Ablauf from '../../components/Ablauf.astro';
+import Legende from '../../components/Legende.astro';
+import Schluss from '../../components/Schluss.astro';
+import { getCollection, type CollectionEntry } from 'astro:content';
+import { branchen } from '../../data/branchen';
+export async function getStaticPaths() { return (await getCollection('wissen')).map((e) => ({ params: { id: e.id }, props: { e } })); }
+const { e } = Astro.props as { e: CollectionEntry<'wissen'> };
+const { data: d } = e, b = branchen.find((x) => x.id === d.branche);
+const tag = d.datum.toISOString().slice(0, 10);
+/** Text und Ablaufkarten wechseln sich ab: [[ablauf:0]] steht im Markdown allein in einer Zeile */
+const teile = (e.rendered?.html ?? '').replaceAll('<table>', '<table tabindex="0">').split(/<p>\[\[ablauf:(\d)\]\]<\/p>/);
+const minuten = Math.max(1, Math.round((e.body ?? '').split(/\s+/).length / 200));
+---
+<Layout title={d.titel} seitentitel={`${d.titel} · Prozessmentor`} pfad={[['/wissen/', 'Wissen'], [`/wissen/${e.id}/`, d.titel]]} description={d.beschreibung} datum={[tag, tag]}
+  daten={[{ '@type': 'Article', headline: d.titel, description: d.beschreibung, datePublished: tag, dateModified: tag, inLanguage: 'de', author: { '@type': 'Organization', name: 'Prozessmentor' }, citation: d.quellen.map((q) => q.url) }, ...(d.fragen.length ? [{ '@type': 'FAQPage', mainEntity: d.fragen.map((f) => ({ '@type': 'Question', name: f.frage, acceptedAnswer: { '@type': 'Answer', text: f.antwort } })) }] : [])]}>
+  <Seitenkopf titel={d.titel} bild={`/betriebe/${b?.id ?? 'zettelberg'}.webp`} form="kreis" alt="" pfad={[['/wissen/', 'Wissen'], ...(b ? [[`/branchen/${b.id}/`, b.name] as [string, string]] : [])]} weiter="weiss">
+    <p>Stand: <time datetime={tag}>{d.datum.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}</time>, {minuten === 1 ? 'eine Minute' : `${minuten} Minuten`} Lesezeit</p>
+  </Seitenkopf>
+  <article>
+    <div class="wrap auftakt">
+      <p class="kern">{d.kernaussage}</p>
+      <div class="morgen mint"><h2>Morgen früh</h2><ul>{d.morgen.map((m) => <li>{m}</li>)}</ul></div>
+    </div>
+    {teile.map((t, i) => i % 2 === 0
+      ? <div class="wrap"><div class="prosa" set:html={t} /></div>
+      : b && <div class="rosa karte"><div class="wrap">{i === 1 && <Legende />}<Ablauf ablauf={b.ablaeufe[Number(t)]} /></div></div>)}
+    {d.fragen.length > 0 && <div class="wrap"><div class="prosa"><h2>Häufige Fragen</h2>{d.fragen.map((f) => <><h3>{f.frage}</h3><p>{f.antwort}</p></>)}</div></div>}
+    {d.quellen.length > 0 && <div class="wrap"><div class="prosa quellen"><h2>Quellen</h2><ul>{d.quellen.map((q) => <li>{q.apa} <a href={q.url} rel="noopener">{q.url}</a></li>)}</ul></div></div>}
+    {b && <div class="wrap"><p class="prosa"><a href={`/branchen/${b.id}/`}>Beide Beispielabläufe: {b.name}</a></p></div>}
+  </article>
+  <Schluss />
+</Layout>
+<style>
+  article { padding-block: clamp(2.5rem, 5vw, 5rem) clamp(4rem, 8vw, 7rem); display: grid; gap: clamp(2.5rem, 5vw, 4.5rem); }
+  article > * { min-width: 0; }
+  .auftakt { display: grid; gap: 2.5rem 4rem; align-items: start; }
+  .kern { font-weight: 850; font-stretch: 75%; font-size: clamp(1.9rem, 1.3rem + 2vw, 3.2rem); line-height: 1.05; letter-spacing: -.01em; max-width: 24ch; max-width: 30ch; text-wrap: balance; }
+  .morgen { padding: 1.8rem 2.6rem 2rem 1.6rem; border-radius: 0 7rem 7rem 0; display: grid; gap: 1rem; } .morgen h2 { font-size: 2.2rem; }
+  .morgen li { display: flex; gap: .8rem; padding-block: .5rem; font-weight: 600; line-height: 1.35; } .morgen li::before { content: ''; flex: none; width: 1.3rem; height: 1.3rem; border: 3px solid var(--tinte); }
+    .karte .wrap { display: grid; gap: 2rem; }
+  .karte { padding-block: clamp(2.5rem, 5vw, 4.5rem); }
+  .prosa { max-width: 44rem; margin-inline: auto; font-size: 1.15rem; line-height: 1.65; }
+  .prosa :global(> * + *) { margin-top: 1.1rem; } .prosa :global(h2) { font-size: clamp(2rem, 1.5rem + 1.6vw, 3rem); margin-top: 3rem; hyphens: auto; hyphenate-limit-chars: 14 6 5; } .prosa :global(> :first-child) { margin-top: 0; } .prosa :global(h3) { margin-top: 1.8rem; font-size: 1.6rem; }
+  .prosa :global(ul), .prosa :global(ol) { display: grid; gap: .5rem; padding-left: 1.4rem; } .prosa :global(ul) { list-style: square; } .prosa :global(ol) { list-style: decimal; } .prosa :global(li::marker) { color: var(--koralle); font-weight: 800; }
+  .prosa :global(table) { display: block; overflow-x: auto; border-collapse: collapse; font-size: 1rem; line-height: 1.4; } .prosa :global(th) { text-align: left; background: var(--tinte); color: #fff; } .prosa :global(:is(th, td)) { padding: .8rem 1rem; vertical-align: top; min-width: 9rem; } .prosa :global(td) { border-bottom: 2px solid var(--line); }
+  .quellen { font-size: 1rem; } .quellen ul { list-style: none; padding: 0; gap: .9rem; } .quellen a { overflow-wrap: anywhere; }
+  @media (min-width: 900px) { .auftakt { grid-template-columns: 1.5fr 1fr; } }
+</style>

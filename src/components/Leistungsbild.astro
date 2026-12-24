@@ -1,0 +1,57 @@
+---
+/** Vier kleine Lehrfilme in reinem SVG und CSS, je Leistung einer. */
+const { id } = Astro.props as { id: string };
+---
+<svg class={`bild ${id}`} viewBox="0 0 400 260" aria-hidden="true">
+  {id === 'prozessoptimierung' && <>
+    <path d="M10 130h380" stroke="#12143f" stroke-width="6" />
+    <circle class="r1" cx="55" cy="130" r="34" fill="#2437e6" />
+    <path class="f1" d="M112 96h24a34 34 0 0 1 0 68h-24z" fill="#ff5c49" />
+    <path class="f2" d="M226 92l38 70h-76z" fill="#d1236b" />
+    <rect class="r2" x="286" y="98" width="64" height="64" fill="#12905a" />
+    <rect class="lauf" x="0" y="118" width="24" height="24" fill="#ffdd33" />
+  </>}
+  {id === 'digitalisierung' && <>
+    <g class="zettel"><path d="M40 60l90-14 16 104-90 14z" fill="#fff" stroke="#12143f" stroke-width="4" /><path d="M56 78l56-9M60 100l56-9M63 122l34-5" stroke="#12143f" stroke-width="6" /></g>
+    <g class="zettel z2"><path d="M66 120l88 10-12 98-88-10z" fill="#ffbfd3" stroke="#12143f" stroke-width="4" /><path d="M80 146l50 6M78 168l50 6" stroke="#12143f" stroke-width="6" /></g>
+    <rect x="236" y="26" width="116" height="208" rx="16" fill="#12143f" /><rect x="246" y="42" width="96" height="172" fill="#fff" />
+    {[0, 1, 2, 3].map((i) => <g class={`zeile i${i}`}><rect x="256" y={54 + i * 39} width="76" height="28" fill={['#2437e6', '#12905a', '#d1236b', '#2437e6'][i]} /></g>)}
+    <rect class="flug" x="150" y="118" width="24" height="24" fill="#ffdd33" />
+  </>}
+  {id === 'automatisierung' && <>
+    <path d="M90 130h90M180 130C230 130 220 50 290 50M180 130h110M180 130c50 0 40 80 110 80" stroke="currentColor" stroke-width="6" fill="none" />
+    <circle class="puls" cx="80" cy="130" r="50" fill="#ffbfd3" />
+    {[50, 130, 210].map((y, i) => <><rect class="ziel" x="290" y={y - 30} width="60" height="60" stroke="currentColor" stroke-width="5" fill={['#bff0d6', '#fff', '#ff5c49'][i]} /><path class={`haken i${i}`} pathLength="1" d={`M305 ${y}l11 12 20-24`} fill="none" stroke="#12143f" stroke-width="8" /></>)}
+    <g>{[0, 1, 2].map((i) => <rect class={`bote i${i}`} x="68" y="118" width="24" height="24" fill="#ffdd33" />)}</g>
+  </>}
+  {id === 'software-auswahl' && <>
+    <path d="M20 134h380v110H20zM166 134v0h36a38 38 0 0 1 0 76h-36z" fill="#12143f" fill-rule="evenodd" />
+    <rect x="42" y="158" width="62" height="62" fill="#fff" opacity=".14" /><path d="M322 156l38 66h-76z" fill="#fff" opacity=".14" />
+    <rect class="probe p1" x="164" y="40" width="72" height="72" fill="#12905a" />
+    <path class="probe p2" d="M200 32l44 80h-88z" fill="#d1236b" />
+    <path class="probe p3" d="M169 137h33a35 35 0 0 1 0 70h-33z" fill="#2437e6" />
+  </>}
+</svg>
+<style>
+  .bild { display: block; width: 100%; height: auto; overflow: visible; }
+  .i0 { --i: 0; --y: -80px; } .i1 { --i: 1; --y: 0px; } .i2 { --i: 2; --y: 80px; } .i3 { --i: 3; }
+  .bild * { transform-box: fill-box; transform-origin: center; }
+  .f1 { animation: fall 5s infinite; } .f2 { animation: fall 5s .15s infinite; --r: -70deg; }
+  @keyframes fall { 0%, 25% { transform: none; opacity: 1; } 38%, 88% { transform: translateY(130px) rotate(var(--r, 60deg)); opacity: 0; } 89% { transform: translateY(-40px); opacity: 0; } 96%, 100% { transform: none; opacity: 1; } }
+  .r1 { animation: ran 5s infinite var(--ease); } .r2 { animation: ran2 5s infinite var(--ease); }
+  @keyframes ran { 0%, 36%, 92%, 100% { transform: none; } 46%, 84% { transform: translateX(66px); } }
+  @keyframes ran2 { 0%, 36%, 92%, 100% { transform: none; } 46%, 84% { transform: translateX(-58px); } }
+  .lauf { animation: lauf 5s infinite; } @keyframes lauf { 0% { transform: translateX(0); } 12%, 36% { transform: translateX(108px); } 46% { transform: translateX(150px); } 62% { transform: translateX(376px); opacity: 1; } 63%, 98% { transform: translateX(376px); opacity: 0; } 100% { opacity: 0; } }
+  .flug { animation: flug 3.2s infinite var(--ease); } @keyframes flug { 0%, 10% { transform: none; opacity: 0; } 18% { opacity: 1; } 55% { transform: translate(132px, -60px); opacity: 1; } 65%, 100% { transform: translate(132px, -60px); opacity: 0; } }
+  .zettel { animation: wackel 3.2s infinite; } .z2 { animation-delay: .4s; } @keyframes wackel { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(3deg); } }
+  .zeile { animation: zeile 6.4s calc(var(--i) * .5s) infinite both var(--ease); transform-origin: left; } @keyframes zeile { 0% { transform: scaleX(0); } 10%, 85% { transform: scaleX(1); } 92%, 100% { transform: scaleX(0); } }
+  .puls { animation: puls 3.6s infinite var(--plopp); } @keyframes puls { 0%, 14%, 100% { transform: none; } 6% { transform: scale(.86); } }
+  .bote { animation: bote 3.6s calc(var(--i) * .12s) infinite both; } @keyframes bote { 0%, 5% { transform: none; opacity: 0; } 8% { opacity: 1; } 20% { transform: translateX(90px); } 42% { transform: translate(228px, var(--y)); opacity: 1; } 46%, 100% { transform: translate(228px, var(--y)); opacity: 0; } }
+  .haken { stroke-dasharray: 1; animation: haken 3.6s calc(var(--i) * .12s) infinite both; } @keyframes haken { 0%, 44% { stroke-dashoffset: 1; } 54%, 92% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 1; } }
+  .probe { animation: 6s infinite both; } .p1 { animation-name: probe; } .p2 { animation-name: probe; animation-delay: 1.6s; } .p3 { animation-name: passt; }
+  /* Zwei passen nicht und kippen zur Seite, das dritte sitzt */
+  @keyframes probe { 0% { transform: translateY(-70px); opacity: 0; } 5% { transform: none; opacity: 1; } 10% { transform: translateY(24px); } 13% { transform: translateY(12px); } 16% { transform: translateY(22px); } 24%, 88% { transform: translate(var(--weg-x), 0) rotate(var(--weg-r)); opacity: 1; } 95%, 100% { transform: translate(var(--weg-x), 0) rotate(var(--weg-r)); opacity: 0; } }
+  .p1 { --weg-x: -120px; --weg-r: -14deg; } .p2 { --weg-x: 130px; --weg-r: 16deg; }
+  @keyframes passt { 0%, 54% { transform: translateY(-160px); opacity: 0; } 58% { opacity: 1; } 66%, 90% { transform: none; opacity: 1; } 97%, 100% { transform: none; opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .bild * { animation: none !important; } .f1, .f2 { opacity: .35; } .bote, .flug { display: none; } .p1 { transform: translateX(-120px) rotate(-14deg); } .p2 { transform: translateX(130px) rotate(16deg); } }
+</style>

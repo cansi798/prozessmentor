@@ -1,0 +1,22 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Seitenkopf from '../../components/Seitenkopf.astro';
+import Leistungsbild from '../../components/Leistungsbild.astro';
+import Schluss from '../../components/Schluss.astro';
+import { leistungen } from '../../data/leistungen';
+---
+<Layout title="Leistungen" seitentitel="Leistungen: Abläufe optimieren und digitalisieren · Prozessmentor" pfad={[['/leistungen/', 'Leistungen']]} description="Prozessoptimierung, Digitalisierung, Automatisierung und Software-Auswahl für kleine Betriebe. Einzeln oder nacheinander, mit einem Ansprechpartner.">
+  <Seitenkopf titel="Weniger Handgriffe pro Auftrag." text="Vier Leistungen, einzeln oder nacheinander. Womit wir beginnen, zeigt Ihr Ablauf." weiter="rosa" bild="/betriebe/zettelberg.webp" form="kreis" alt="Ein Berg aus Zetteln und Ordnern, darin steckt ein gelber Würfel fest." />
+  {leistungen.map((l, i) => (
+    <section class={`${l.farbe} blatt n-${leistungen[i + 1]?.farbe ?? 'blau'}`}>
+      <div class="wrap reihe"><Leistungsbild id={l.id} /><div><h2>{l.name}</h2><p class="lead">{l.kurz}</p><ul>{l.wann.map((w) => <li>{w}</li>)}</ul><a class="btn btn-ghost" href={`/leistungen/${l.id}/`}>So läuft {l.name} ab</a></div></div>
+    </section>
+  ))}
+  <Schluss />
+</Layout>
+<style>
+  .reihe { display: grid; gap: 2rem 5rem; align-items: center; } .reihe > div { display: grid; gap: 1.3rem; justify-items: start; }
+  ul { display: grid; gap: .5rem; } li { padding-left: 1.7rem; position: relative; font-weight: 550; } li::before { content: ''; position: absolute; left: 0; top: .35em; width: .8rem; height: 1rem; background: var(--koralle); border-radius: 0 9px 9px 0; }
+  .blau li::before { background: var(--rosa); }
+  @media (min-width: 900px) { .reihe { grid-template-columns: 1fr 1.1fr; } section:nth-of-type(even) .reihe > div { order: -1; } }
+</style>

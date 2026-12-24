@@ -1,0 +1,22 @@
+---
+/** Das Ergebnis der Arbeit: der Ablauf auf einer Seite, als Musterblatt. */
+import { branchen } from '../data/branchen';
+import Zeichen from './Zeichen.astro';
+import Reihe from './Reihe.astro';
+const { branche = 'handwerk', wer = ['Büro', 'Chefin', 'Büro', 'Büro', 'Kalender'] } = Astro.props as { branche?: string; wer?: string[] };
+const a = branchen.find((b) => b.id === branche)!.ablaeufe[0];
+const nachher = a.schritte.flatMap(([z, t, neu]) => (neu === 0 ? [] : [neu ? neu : [z, t] as const]));
+---
+<figure class="blattpapier">
+  <figcaption><b>Muster: Ihr Ablauf auf einer Seite</b><span>{a.titel}, {a.betrieb}</span></figcaption>
+  <Reihe ablauf={a} />
+  <table><thead><tr><th scope="col">Schritt</th><th scope="col">Wer</th></tr></thead><tbody>{nachher.map(([z, t], i) => <tr><td><Zeichen art={z} />{t}</td><td>{wer[i]}</td></tr>)}</tbody></table>
+  <p><b>Erster Schritt:</b> {a.hebel}</p>
+</figure>
+<style>
+  .blattpapier { --tun: var(--blau); --weg: var(--tinte); background: #fff; color: var(--tinte); padding: 3rem clamp(1.2rem, 3vw, 2.2rem) 2rem; display: grid; gap: 1.4rem; rotate: 1.6deg; position: relative; border: 3px solid var(--tinte); box-shadow: 14px 14px 0 var(--rosa), 28px 28px 0 var(--mint); margin: 0 28px 28px 0; }
+  .blattpapier::before { content: ''; position: absolute; inset: 14px 0 auto; height: 10px; background: radial-gradient(circle, var(--blau) 3.6px, transparent 4.2px) center / 20px 10px repeat-x; }
+  figcaption { display: grid; gap: .2rem; text-wrap: balance; } figcaption b { font-weight: 850; font-stretch: 75%; font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.3rem); line-height: 1; }
+  table { border-collapse: collapse; width: 100%; } th { text-align: left; padding: .4rem 0; border-bottom: 3px solid; } td { padding: .55rem 0; border-bottom: 1px solid var(--line); font-weight: 600; } td:first-child { padding-right: .75rem; display: flex; gap: .7rem; align-items: center; } td :global(svg) { width: 20px; flex: none; }
+  .blattpapier :global(.reihen svg) { width: clamp(16px, 1.7vw, 24px); }
+</style>

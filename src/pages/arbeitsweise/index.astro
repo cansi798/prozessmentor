@@ -1,15 +1,30 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import Seitenkopf from '../../components/Seitenkopf.astro';
+import Ablauf from '../../components/Ablauf.astro';
+import Zeichen from '../../components/Zeichen.astro';
 import Schritte from '../../components/Schritte.astro';
 import Schluss from '../../components/Schluss.astro';
+import { branchen, type Zeichen as Z } from '../../data/branchen';
+const kunde: [Z, string, string][] = [
+  ['tun', 'Arbeiten', 'Hier entsteht etwas, das der Kunde haben will. Das bleibt.'],
+  ['weg', 'Weitergeben', 'Etwas wandert zur nächsten Person oder ins nächste Programm. So selten wie möglich.'],
+  ['pruefen', 'Prüfen', 'Jemand schaut nach. Einmal an der richtigen Stelle reicht oft.'],
+  ['warten', 'Warten', 'Es geht nicht weiter, weil eine Antwort oder eine Person fehlt.'],
+  ['liegen', 'Liegen', 'Alles ist da, aber niemand ist dran. Der teuerste Halt, weil ihn keiner sieht.'],
+];
 ---
-<Layout title="Arbeitsweise" seitentitel="Abläufe im Kleinbetrieb verbessern · Prozessmentor" pfad={[['/arbeitsweise/', 'Arbeitsweise']]} daten={[{ '@type': 'Service', name: 'Prozessbegleitung für kleine Betriebe', serviceType: 'Prozessberatung', provider: { '@type': 'Organization', name: 'Prozessmentor' } }]} description="Kundenweg gehen, Vorhandenes prüfen, Lücke schließen. So begleitet Sie der Prozessmentor von der Analyse bis zur Umsetzung.">
-  <Seitenkopf titel="Erst optimieren." betont="Dann investieren." />
-  <div class="wrap"><h2 class="sr">Die drei Schritte</h2><Schritte /></div>
-  <p class="wrap mehr">Reicht das Vorhandene nicht, helfe ich bei Auswahl und Einkauf. Auch nach der Einführung bleibe ich ansprechbar.</p>
+<Layout title="Ablauf" seitentitel="So läuft die Begleitung ab: hinsehen, aufräumen, digitalisieren · Prozessmentor" pfad={[['/arbeitsweise/', 'Ablauf']]} description="Hinsehen, aufräumen, digitalisieren. So begleitet Sie der Prozessmentor von der Analyse bis zur Umsetzung, mit fünf Zeichen auf einem Blatt Papier.">
+  <Seitenkopf titel="Ein Blatt Papier. Fünf Zeichen." text="Mehr braucht es nicht, um zu sehen, wo ein Auftrag stehen bleibt." weiter="weiss" />
+  <section class="weiss blatt n-mint"><div class="wrap"><h2 class="sr">Die fünf Zeichen</h2><ul class="fuenf">{kunde.map(([z, n, t]) => <li><Zeichen art={z} /><h3>{n}</h3><p>{t}</p></li>)}</ul>
+    <p class="quelle">Die Zeichen stammen aus der klassischen Prozessanalyse. Frank und Lillian Gilbreth stellten 1921 die ersten Prozessdiagramme vor.</p></div></section>
+  <section class="mint blatt n-rosa"><div class="wrap stapel"><h2>Hinsehen, aufräumen, digitalisieren.</h2><Schritte /><p class="lead">Reicht das Vorhandene nicht, helfe ich bei Auswahl und Einkauf. Auch nach der Einführung bleibe ich ansprechbar.</p></div></section>
+  <section class="rosa blatt n-blau"><div class="wrap stapel"><h2>Probieren Sie es aus.</h2><Ablauf ablauf={branchen[0].ablaeufe[1]} /></div></section>
   <Schluss />
 </Layout>
 <style>
-  .mehr { padding-block: clamp(2.5rem, 5vw, 4rem) clamp(4rem, 8vw, 7rem); font-size: 1.2rem; }
+  .stapel { display: grid; gap: clamp(2rem, 4vw, 3.5rem); }
+  .fuenf { display: grid; gap: 2.2rem; } .fuenf li { display: grid; grid-template-columns: 5.5rem 1fr; gap: .3rem 1.5rem; align-items: center; } .fuenf :global(svg) { width: 100%; grid-row: span 2; } .fuenf h3 { align-self: end; font-size: 2.2rem; } .fuenf p { align-self: start; }
+  .quelle { margin-top: 3rem; color: var(--ink-soft); }
+  @media (min-width: 900px) { .fuenf { grid-template-columns: repeat(5, 1fr); gap: 2rem; } .fuenf li { grid-template-columns: 1fr; gap: .8rem; align-content: start; } .fuenf :global(svg) { width: 80%; grid-row: auto; margin-bottom: .8rem; } }
 </style>

@@ -1,12 +1,30 @@
 ---
-interface Props { titel: string; betont: string; text?: string }
-const { titel, betont, text } = Astro.props;
+/** Farbiger Seitenkopf mit Bild in Zeichenform. */
+interface Props { titel: string; text?: string; bild?: string; form?: 'kreis' | 'd' | 'quadrat'; alt?: string; weiter?: 'weiss' | 'rosa' | 'mint' | 'blau'; pfad?: [string, string][] }
+const { titel, text, bild, form = 'd', alt = '', weiter = 'weiss', pfad = [] } = Astro.props;
 ---
-<header class="wrap">
-  <h1>{titel} <em>{betont}</em></h1>
-  {text && <p class="lead">{text}</p>}
+<header class={`blau blatt n-${weiter}`}>
+  <div class:list={['wrap', { mitbild: bild || Astro.slots.has('seite') }]}>
+    <div class="t">
+      {pfad.length > 0 && <nav aria-label="Brotkrumen">{pfad.map(([h, n]) => <><a href={h}>{n}</a><span aria-hidden="true">/</span></>)}</nav>}
+      <h1>{titel}</h1>
+      {text && <p class="lead">{text}</p>}
+      <slot />
+    </div>
+    {bild && <img class={form} src={bild} alt={alt} width="1024" height="1024" fetchpriority="high" />}
+    <slot name="seite" />
+  </div>
 </header>
 <style>
-  header { padding-block: clamp(3rem, 8vw, 6.5rem) clamp(2rem, 4vw, 3.5rem); display: grid; gap: 1.5rem; }
-  h1 { max-width: 17ch; }
+  header { padding-block: clamp(1.5rem, 4vw, 3.5rem) clamp(3.5rem, 6vw, 5.5rem); }
+  .t { display: grid; gap: 1.3rem; justify-items: start; }
+  h1 { font-size: clamp(3rem, 1.6rem + 5.6vw, 6.8rem); max-width: 14ch; hyphenate-limit-chars: 14 6 5; }
+  @media (max-width: 480px) { h1 { hyphens: auto; font-size: clamp(2.5rem, 12.4vw, 3.4rem); } }
+  .lead { max-width: 40ch; }
+  nav { display: flex; gap: .6rem; } nav a { padding-block: .5rem; font-weight: 600; } nav span { padding-block: .5rem; }
+  img { width: 100%; height: auto; display: block; }
+  .kreis { border-radius: 50%; } .d { border-radius: 0 50% 50% 0; }
+  .mitbild { display: grid; gap: 2rem; align-items: center; }
+  @media (min-width: 900px) { .mitbild { grid-template-columns: 1.25fr 1fr; gap: 3rem; } }
+  @media (max-width: 899px) { img { max-width: 24rem; } }
 </style>

@@ -1,10 +1,10 @@
 ---
-import '@fontsource-variable/hanken-grotesk';
-import '@fontsource-variable/gabarito';
 import '../styles/global.css';
 import Logo from '../components/Logo.astro';
 import { site } from '../data/site';
 import { adresse } from '../data/adresse';
+import { branchen } from '../data/branchen';
+import { leistungen } from '../data/leistungen';
 interface Props { title: string; seitentitel?: string; description: string; noindex?: boolean; pfad?: [string, string][]; daten?: Record<string, unknown>[]; datum?: [string, string] }
 const { title, seitentitel, description, noindex = false, pfad = [], daten = [], datum } = Astro.props;
 const kopfTitel = seitentitel ?? `${title} · ${site.name}`;
@@ -19,10 +19,11 @@ const graph = [
 ];
 const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replaceAll('<', '\\u003c');
 const nav = [
-  ['/arbeitsweise/', 'Arbeitsweise'],
-  ['/branchen/', 'Branchen'],
+  ['/leistungen/', 'Leistungen'],
+  ['/branchen/', 'Firmenbeispiele'],
+  ['/wissen/', 'Wissen'],
+  ['/prozess-check/', 'Prozess-Check'],
   ['/ueber-mich/', 'Über mich'],
-  ['/wissen/', 'Wissen & Impulse'],
 ] as const;
 /** Pfad ohne Unterordner, damit er zu den Menüzielen passt */
 const hier = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '');
@@ -40,7 +41,7 @@ const daumen = !bucht && !hier.startsWith('/prozess-check/');
     <meta property="og:title" content={kopfTitel} />
     <meta property="og:description" content={description} />
     <meta property="og:locale" content="de_DE" />
-    <meta name="theme-color" content="#0c2625" />
+    <meta name="theme-color" content="#2437e6" />
     {(noindex || !site.indexieren) && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={kanonisch} />
     <meta property="og:type" content={datum ? 'article' : 'website'} />
@@ -63,8 +64,7 @@ const daumen = !bucht && !hier.startsWith('/prozess-check/');
   </head>
   <body>
     <a class="skip" href="#inhalt">Zum Inhalt springen</a>
-    <div class="fortschritt" aria-hidden="true"><i></i></div>
-    <header class="kopf">
+    <header class="kopf blau">
       <div class="wrap reihe">
         <a class="marke" href="/" aria-label="Prozessmentor, zur Startseite"><Logo /></a>
         <button class="menue" type="button" aria-expanded="false" aria-controls="nav">Menü</button>
@@ -72,16 +72,23 @@ const daumen = !bucht && !hier.startsWith('/prozess-check/');
           {nav.map(([href, text]) => (
             <a href={href} aria-current={hier === href ? 'page' : hier.startsWith(href) ? 'true' : undefined}>{text}</a>
           ))}
-          {!bucht && <a class="btn btn-main klein" href="/erstgespraech/">Kostenloses Erstgespräch buchen</a>}
+          {!bucht && <a class="btn btn-main klein" href="/erstgespraech/">Erstgespräch buchen</a>}
         </nav>
       </div>
     </header>
     <main id="inhalt" tabindex="-1"><slot /></main>
-    <footer class="fuss">
-      <div class="wrap reihe">
-        <p>Erst optimieren. Dann investieren.</p>
-        <nav aria-label="Fußbereich">
+    <footer class="fuss blau">
+      <div class="wrap fussraster">
+        <a class="marke" href="/" aria-label="Prozessmentor, zur Startseite"><Logo /></a>
+        <nav aria-label="Leistungen">
+          {leistungen.map((l) => <a href={`/leistungen/${l.id}/`}>{l.name}</a>)}
+          <a href="/arbeitsweise/">So läuft die Begleitung</a>
           <a href="/prozess-check/">Prozess-Check</a>
+        </nav>
+        <nav aria-label="Firmenbeispiele nach Branche" class="zwei">
+          {branchen.map((b) => <a href={`/branchen/${b.id}/`}>{b.name}</a>)}
+        </nav>
+        <nav aria-label="Rechtliches">
           <a href="/impressum/">Impressum</a>
           <a href="/datenschutz/">Datenschutz</a>
           <button type="button" data-ruhe hidden>Bewegung anhalten</button>
@@ -124,51 +131,39 @@ const daumen = !bucht && !hier.startsWith('/prozess-check/');
 </html>
 <style>
   main:focus { outline: none; }
-  /* Die Kugel läuft beim Scrollen über den oberen Rand, von links bis zur Buchung */
-  .fortschritt { display: none; }
-  @supports (animation-timeline: scroll()) {
-    .fortschritt { display: block; position: fixed; z-index: 30; inset: 0 0 auto; height: 3px; pointer-events: none; background: linear-gradient(var(--gold) 0 0) no-repeat; animation: schiene linear both; }
-    .fortschritt i { position: absolute; top: -5px; left: 0; width: 13px; height: 13px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 16px 4px rgb(255 184 77 / 70%); animation: kugel linear both; }
-    /* Eigene Regel: Der CSS-Verkleinerer fasst die Zeitachse sonst ungültig in „animation“ zusammen */
-    div.fortschritt, div.fortschritt i { animation-timeline: scroll(root); }
-    @keyframes schiene { from { background-size: 0 100%; } to { background-size: 100% 100%; } }
-    @keyframes kugel { from { left: -13px; } to { left: calc(100% - 13px); } }
-  }
-  .kopf { position: sticky; top: .75rem; z-index: 20; height: 60px; margin: .75rem var(--gutter) 0; }
-  .kopf .reihe { max-width: var(--wrap); min-height: 60px; padding-inline: 1.1rem .5rem; border-radius: 999px; background: rgb(12 38 37 / 84%); color: var(--ink); backdrop-filter: saturate(170%) blur(18px); box-shadow: inset 0 0 0 1px rgb(251 250 243 / 14%), 0 10px 30px rgb(0 0 0 / 22%); transition: background-color .6s, color .6s; }
-
-  .reihe { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; }
+  .kopf { position: sticky; top: 0; z-index: 20; }
+  .reihe { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 72px; }
+  .marke { color: #fff; text-decoration: none; display: inline-flex; min-height: 44px; align-items: center; }
+  .kopf nav { display: flex; align-items: center; gap: clamp(1rem, 2.2vw, 2.1rem); }
+  .kopf nav a:not(.btn) { color: #fff; text-decoration: none; font-weight: 600; padding-block: .7rem; white-space: nowrap; }
+  .kopf nav a:not(.btn):hover, .kopf nav a[aria-current] { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .45em; }
+  .klein { min-height: 46px; padding: .55rem 1.6rem .55rem 1.1rem; font-size: 1rem; white-space: nowrap; }
+  .klein:hover { padding-right: 1.9rem; }
+  .menue { display: none; min-height: 44px; padding: 0 1.4rem 0 1rem; border-radius: 4px 999px 999px 4px; border: 2px solid #fff; background: none; color: inherit; font: 700 1rem var(--sans); cursor: pointer; }
   .daumen { display: none; }
-  .marke { color: inherit; text-decoration: none; display: inline-flex; min-height: 44px; align-items: center; }
-  .kopf nav { display: flex; align-items: center; gap: clamp(1rem, 2.2vw, 2rem); }
-  .kopf nav a:not(.btn) { color: inherit; text-decoration: none; font-weight: 500; font-size: 1rem; padding-block: .7rem; white-space: nowrap; }
-  .kopf nav a:not(.btn):hover, .kopf nav a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .4em; }
-  .klein { min-height: 44px; padding: .55rem 1.2rem; font-size: 1rem; white-space: nowrap; }
-  .menue { display: none; min-height: 44px; padding: 0 1.1rem; border-radius: 999px; border: 1.5px solid currentColor; background: none; color: inherit; font: 600 1rem var(--sans); cursor: pointer; }
-  @media (max-width: 1023px) {
+  @media (max-width: 1159px) {
     .menue { display: block; }
-    .kopf nav { display: none; position: absolute; inset: calc(100% + .5rem) 0 auto; border-radius: 26px; box-shadow: 0 20px 50px rgb(19 46 45 / 22%); flex-direction: column; align-items: stretch; gap: 0; padding: .5rem var(--gutter) 1.5rem; background: var(--paper); color: var(--ink); max-height: calc(100dvh - 160px); overflow: auto; }
+    .kopf nav { display: none; position: absolute; inset: 100% 0 auto; flex-direction: column; align-items: stretch; gap: 0; padding: .5rem var(--gutter) 2rem; background: var(--blau); height: calc(100dvh - 72px); overflow: auto; }
     .kopf nav.auf { display: flex; }
-    .kopf nav a:not(.btn) { padding-block: .9rem; font-size: 1.2rem; border-bottom: 1px solid var(--line); }
-    .klein { margin-top: 1.25rem; min-height: 52px; }
+    .kopf nav a:not(.btn) { padding-block: .7rem; font-size: 2rem; font-weight: 850; font-stretch: 75%; line-height: 1.1; }
+    .klein { margin-top: 1.25rem; min-height: 56px; }
   }
-  @media (max-width: 1023px) and (scripting: none) {
-    .menue { display: none; } .kopf { position: static; height: auto; } .kopf .reihe { flex-wrap: wrap; border-radius: 26px; padding-bottom: 1rem; }
-    .kopf nav { display: flex; position: static; width: 100%; box-shadow: none; padding: 0; max-height: none; }
+  @media (max-width: 1159px) and (scripting: none) {
+    .menue { display: none; } .kopf { position: static; } .kopf .reihe { flex-wrap: wrap; }
+    .kopf nav { display: flex; position: static; width: 100%; padding-inline: 0; height: auto; }
   }
+  .fuss { padding-block: 3.5rem 3rem; border-top: 2px solid #6d7af0; }
+  .fussraster { display: grid; gap: 2rem; align-items: start; }
+  .fussraster nav { display: flex; flex-direction: column; align-items: flex-start; }
+  .fussraster nav a, .fussraster nav button:not([hidden]) { color: #fff; min-height: 40px; display: inline-flex; align-items: center; text-decoration: none; }
+  .fussraster nav a:hover, .fussraster nav button:hover { text-decoration: underline; }
+  .fussraster nav button { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+  .fussraster nav button[hidden] { display: none; }
+  @media (min-width: 900px) { .fussraster { grid-template-columns: 1.3fr 1fr 2fr .8fr; } .zwei { display: grid !important; grid-template-columns: 1fr 1fr; column-gap: 2rem; } }
   @media (max-width: 767px) {
-    .daumen { display: block; position: fixed; z-index: 15; inset: auto .75rem calc(.75rem + env(safe-area-inset-bottom)); padding: .35rem; border-radius: 999px; transition: translate .4s var(--ease); background: rgb(12 38 37 / 60%); backdrop-filter: saturate(170%) blur(18px); box-shadow: 0 10px 30px rgb(19 46 45 / 22%); }
-    .daumen.weg { translate: 0 150%; visibility: hidden; }
+    .daumen { display: block; position: fixed; z-index: 15; inset: auto 0 0; padding: .6rem .75rem calc(.6rem + env(safe-area-inset-bottom)); background: var(--tinte); transition: translate .35s var(--ease), visibility .35s; }
+    .daumen.weg { translate: 0 110%; visibility: hidden; }
     .daumen .btn { width: 100%; }
-    .daumen .btn:active { scale: .98; }
-    .fuss { padding-bottom: calc(6rem + env(safe-area-inset-bottom)) !important; }
+    .fuss { padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
   }
-  @media (prefers-reduced-transparency: reduce) { .kopf .reihe, .daumen { background: var(--paper); backdrop-filter: none; }  }
-  .fuss { border-top: 1px solid var(--line); padding-block: 1.5rem; }
-  .fuss p { font-weight: 600; }
-  .fuss nav { display: flex; flex-wrap: wrap; gap: 0 1.75rem; }
-  .fuss nav button { padding: 0; border: 0; background: none; font: inherit; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
-  .fuss nav button[hidden] { display: none; }
-  .fuss nav a, .fuss nav button:not([hidden]) { color: inherit; min-height: 44px; display: inline-flex; align-items: center; }
-  @media (max-width: 767px) { .fuss .reihe { flex-direction: column; align-items: flex-start; gap: .5rem; } }
 </style>

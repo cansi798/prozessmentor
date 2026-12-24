@@ -1,26 +1,35 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import Seitenkopf from '../../components/Seitenkopf.astro';
+import Zeichen from '../../components/Zeichen.astro';
+import Blatt from '../../components/Blatt.astro';
 import { site } from '../../data/site';
 ---
-<Layout title="Kostenloses Erstgespräch" seitentitel="Kostenloses Erstgespräch für kleine Betriebe · Prozessmentor" pfad={[['/erstgespraech/', 'Erstgespräch']]} description="Im kostenlosen Erstgespräch gehen wir einen Weg Ihrer Kunden gemeinsam durch.">
-  <Seitenkopf titel="Ein Gespräch." betont="Ein Kundenweg." text="Sie erzählen, wo es hakt. Wir finden den ersten Schritt. Kostenlos." />
-  <div class="wrap block">
+<Layout title="Kostenloses Erstgespräch" seitentitel="Kostenloses Erstgespräch für kleine Betriebe · Prozessmentor" pfad={[['/erstgespraech/', 'Erstgespräch']]} description="Im kostenlosen Erstgespräch gehen wir den Weg eines Auftrags durch Ihren Betrieb gemeinsam durch und finden den ersten Schritt.">
+  <Seitenkopf titel="Ein Gespräch. Ein Auftrag." text="Sie erzählen, wo es hakt. Wir finden den ersten Schritt. Kostenlos." bild="/betriebe/gespraech.webp" alt="Zwei Stühle an einem Tisch, darauf ein gefalteter Papierstreifen mit einem gelben Würfel." weiter="weiss">
     {site.buchungUrl ? (
       <>
-        <a class="btn btn-main" href={site.buchungUrl}>Termin auswählen</a>
+        <a class="btn btn-main gross" href={site.buchungUrl}>Termin auswählen</a>
         <p>Die Terminauswahl öffnet sich bei {site.buchungAnbieter}. Mehr dazu in den <a href="/datenschutz/">Datenschutzhinweisen</a>.</p>
       </>
     ) : (
       <p class="hinweis" role="status"><strong>Vorschau:</strong> Die Onlinebuchung ist noch nicht eingerichtet. Hier erscheint die Terminauswahl.</p>
     )}
-    <p>Zum Einstimmen: <a href="/prozess-check/">der Prozess-Check</a>, zehn kurze Fragen.</p>
-    <div class="bild"><img src="/bahn/gespraech.webp" alt="Zwei freie Stühle an einem kleinen Tisch, darauf leuchtet die goldene Kugel." width="1536" height="1024" /></div>
-  </div>
+  </Seitenkopf>
+  <section class="weiss blatt n-mint"><div class="wrap muster"><div><h2>So sieht das Ziel aus</h2><p class="lead">Am Ende der Arbeit steht Ihr Ablauf auf einem Blatt: Wer macht was, und was kommt danach. Das Erstgespräch ist der Anfang davon.</p></div><Blatt /></div></section>
+  <section class="mint blatt n-blau"><div class="wrap">
+    <h2>Das passiert im Gespräch</h2>
+    <ol>
+      <li><Zeichen art="tun" /><h3>Sie erzählen</h3><p>Nehmen Sie einen Auftrag, der zuletzt länger gedauert hat als nötig.</p></li>
+      <li><Zeichen art="pruefen" /><h3>Wir schauen hin</h3><p>Schritt für Schritt: Wer macht was, und wo wartet etwas?</p></li>
+      <li><Zeichen art="weg" /><h3>Sie entscheiden</h3><p>Sie kennen den ersten sinnvollen Schritt. Ob wir ihn gemeinsam gehen, bestimmen Sie.</p></li>
+    </ol>
+    <p class="lead">Zum Einstimmen: <a href="/prozess-check/">der Prozess-Check</a>, zehn kurze Fragen.</p>
+  </div></section>
 </Layout>
 <style>
-  .block { display: grid; gap: 1.25rem; justify-items: start; padding-bottom: clamp(4rem, 9vw, 8rem); }
-  img { display: block; width: 100%; height: auto; border-radius: 28px; }
-  .bild { width: min(100%, 32rem); }
-  @media (min-width: 900px) { .block { grid-template-columns: 1fr 1fr; column-gap: 4rem; align-items: start; } .bild { grid-area: 1 / 2 / span 4; width: 100%; } }
+  .wrap { display: grid; gap: 3rem; } ol { display: grid; gap: 2.2rem; } li { display: grid; gap: .7rem; align-content: start; } li :global(svg) { width: 6rem; }
+  .muster > div { display: grid; gap: 1.3rem; }
+  @media (min-width: 900px) { .muster { grid-template-columns: 1fr 1.15fr; gap: 5rem; align-items: center; } }
+  @media (min-width: 800px) { ol { grid-template-columns: repeat(3, 1fr); gap: 3rem; } }
 </style>

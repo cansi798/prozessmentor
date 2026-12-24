@@ -1,0 +1,19 @@
+---
+/** Der ganze Ablauf auf einen Blick, nur Zeichen. Oben heute, unten danach. */
+import type { Ablauf } from '../data/branchen';
+import { zaehle } from '../data/branchen';
+import Zeichen from './Zeichen.astro';
+const { ablauf } = Astro.props as { ablauf: Ablauf };
+const z = zaehle(ablauf);
+const danach = ablauf.schritte.flatMap(([a, , neu]) => (neu === 0 ? [] : [neu ? neu[0] : a]));
+---
+<div class="reihen" role="img" aria-label={`Heute ${z.vorher} Schritte, danach ${z.nachher}.`}>
+  <div><b>{z.vorher}</b>{ablauf.schritte.map(([a]) => <Zeichen art={a} />)}</div>
+  <div><b>{z.nachher}</b>{danach.map((a) => <Zeichen art={a} />)}</div>
+</div>
+<style>
+  .reihen { display: grid; gap: .5rem; }
+  .reihen > div { display: flex; align-items: center; gap: 5px; background: linear-gradient(currentColor 0 0) 2.4rem 50% / calc(100% - 2.4rem) 2px no-repeat; width: fit-content; }
+  .reihen :global(svg) { width: clamp(18px, 2.1vw, 32px); height: auto; }
+  b { width: 2.1rem; font-weight: 850; font-stretch: 75%; font-size: 1.7rem; line-height: 1; }
+</style>

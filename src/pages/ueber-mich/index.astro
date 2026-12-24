@@ -1,20 +1,23 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import Seitenkopf from '../../components/Seitenkopf.astro';
+import Blatt from '../../components/Blatt.astro';
 import Schluss from '../../components/Schluss.astro';
 ---
 <Layout title="Über mich" seitentitel="Ein Ansprechpartner für Ihre Abläufe · Prozessmentor" pfad={[['/ueber-mich/', 'Über mich']]} description="Ein Ansprechpartner von der Analyse bis zur Umsetzung. So arbeite ich als Prozessmentor mit kleinen Betrieben.">
-  <div class="wrap duo">
-    <div>
-      <h1>Ich höre zu.<br /><em>Dann packen wir es an.</em></h1>
-      <p class="lead">Sie haben einen Ansprechpartner, vom ersten Gespräch bis zur Umsetzung.</p>
-    </div>
-    <img src="/bahn/gespraech.webp" alt="Zwei freie Stühle an einem kleinen Tisch, darauf leuchtet die goldene Kugel." width="1536" height="1024" />
-  </div>
+  <Seitenkopf titel="Ich höre zu. Dann packen wir es an." text="Sie haben einen Ansprechpartner, vom ersten Gespräch bis zur Umsetzung." weiter="weiss"><Blatt slot="seite" branche="gastronomie" wer={['Gast', 'Service', 'Kalender', 'Service']} /></Seitenkopf>
+  <section class="weiss blatt n-mint"><div class="wrap brief">
+    <h2>Warum ich mit einem Zettel anfange</h2>
+    <div><p class="lead">Wer im Betrieb steckt, sieht den Auftrag vor sich und selten den ganzen Weg. Ich stelle die Fragen, für die im Alltag keine Zeit ist.</p>
+      <p>Wer schreibt das auf? Wo liegt es dann? Woran merken Sie, dass es weitergeht? Aus den Antworten entsteht ein Blatt mit fünf Zeichen, auf dem Sie Ihren Ablauf wiedererkennen.</p>
+      <p>Erst danach reden wir über Programme. Oft genügt, was Sie schon bezahlen. Und wenn etwas Neues nötig ist, wissen wir genau, was es können muss.</p>
+      <p><a href="/arbeitsweise/">So läuft die Begleitung ab</a></p></div></div></section>
+  <section class="mint blatt n-blau"><div class="wrap raster"><h2>Darauf können Sie sich verlassen</h2>
+    <ul><li><h3>Klartext</h3><p>Sie bekommen Ihren Ablauf auf einer Seite. Ohne Fachbegriffe, die man nachschlagen muss.</p></li><li><h3>Erst nutzen, dann kaufen</h3><p>Ich prüfe zuerst, was Ihre vorhandenen Programme können.</p></li><li><h3>Umsetzen statt abheften</h3><p>Ich bleibe dabei, bis der neue Ablauf im Alltag läuft.</p></li></ul></div></section>
   <Schluss />
 </Layout>
 <style>
-  img { display: block; width: 100%; height: auto; border-radius: 28px; }
-  .duo { display: grid; gap: 2.5rem; align-items: center; padding-block: clamp(2.5rem, 6vw, 5rem) clamp(4rem, 8vw, 7rem); }
-  .duo > div { display: grid; gap: 1.5rem; }
-  @media (min-width: 900px) { .duo { grid-template-columns: 1.1fr 1fr; } }
+  .brief { display: grid; gap: 2rem 5rem; } .brief > div { display: grid; gap: 1.2rem; font-size: 1.15rem; }
+  .raster { display: grid; gap: 3rem; } ul { display: grid; gap: 2rem; } li { display: grid; gap: .6rem; align-content: start; padding-top: 1.2rem; border-top: 6px solid var(--tinte); } h3 { font-size: 2.2rem; }
+  @media (min-width: 800px) { ul { grid-template-columns: repeat(3, 1fr); gap: 2.5rem; } .brief { grid-template-columns: 1fr 1.3fr; } }
 </style>
